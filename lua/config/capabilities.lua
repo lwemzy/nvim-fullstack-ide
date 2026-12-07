@@ -41,7 +41,7 @@ function M.make()
   -- happens later, in lua/config/file_ops.lua, when the explorer loads.
   --
   -- No `operations` override anywhere, for the same reason: this runs before
-  -- lsp-file-operations.setup() has, so default_capabilities() falls back to the
+  -- config.file_ops has set its config, so default_capabilities() falls back to the
   -- plugin's defaults — and an override would advertise one set of operations
   -- while subscribing to another.
   local fileops_ok, fileops = pcall(require, "lsp-file-operations")

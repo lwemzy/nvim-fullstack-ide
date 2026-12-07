@@ -215,17 +215,6 @@ local function formatters()
       "restore it from the repo: " .. oxfmtrc,
     })
   end
-
-  local style = vim.fn.stdpath("config") .. "/java-google-style.xml"
-  if vim.fn.filereadable(style) == 1 then
-    health.ok("Google Java Style profile present")
-  else
-    -- jdtls does not error on an unreadable formatter url; it quietly uses
-    -- Eclipse's own default profile, which is a different style entirely.
-    health.warn("java-google-style.xml missing — jdtls falls back to Eclipse's default profile", {
-      "restore it from the repo: " .. style,
-    })
-  end
 end
 
 local function file_operations()

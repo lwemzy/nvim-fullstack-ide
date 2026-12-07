@@ -275,9 +275,10 @@ return {
   -- get keymaps — everything else stays reachable by :DiffBandit* command
   -- name only, same as :DiffviewFileHistory before it got a key.
   --
-  -- No tagged release exists yet (main branch only, ~80 commits) — pin to a
-  -- commit with `commit = "<sha>"` below if main breaking underneath you
-  -- becomes a problem; left untracked for now to get upstream fixes.
+  -- No tagged release exists yet (main branch only, ~80 commits). It is
+  -- pinned the same way as every other plugin, by lazy-lock.json; there is no
+  -- `commit =` here because the lockfile already does that job, and a second
+  -- pin in the spec would silently win over it on the next `:Lazy update`.
   {
     "CoreyKaylor/diffbandit.nvim",
     cmd = {
@@ -376,22 +377,21 @@ return {
         return { "oxfmt_house", stop_after_first = true }
       end
 
-      -- Most Spring Boot *applications* just get jdtls's own Google-style
+      -- Most Spring Boot *applications* just get jdtls's own default
       -- formatter on save (ftplugin/java.lua) — lsp_format = "fallback" below
       -- covers that for java the same as for any filetype with no entry here.
       -- The actual Spring Framework/Boot repos (and a project that opts into
-      -- their convention) build with the io.spring.javaformat Gradle plugin
-      -- instead, which jdtls cannot run at all: it is not an Eclipse formatter
-      -- profile but its own shaded-Eclipse engine plus Spring-specific AST
-      -- passes (Javadoc line breaks, JSpecify annotations, …), reachable only
-      -- through its own Gradle task. A project that applies it also fails
-      -- `./gradlew check` on any drift from that task's output, so formatting
-      -- to Google style on save is actively wrong there — every save would
-      -- disagree with what CI enforces. Route those through the real
-      -- formatter instead; everything else returns {} and falls through to
+      -- their convention) build with spring-javaformat instead, which jdtls
+      -- cannot run at all: it is not an Eclipse formatter profile but its own
+      -- shaded-Eclipse engine plus Spring-specific AST passes (Javadoc line
+      -- breaks, JSpecify annotations, …). A project that applies it also
+      -- fails `checkFormat` on any drift from that engine's output, so
+      -- formatting to jdtls's style on save is actively wrong there — every
+      -- save would disagree with what CI enforces. Route those through the
+      -- real engine instead; everything else returns {} and falls through to
       -- the lsp_format fallback below, same as before this existed.
       local function java_formatters(bufnr)
-        if project.declares_spring_javaformat(bufnr) then
+        if project.spring_javaformat(bufnr) then
           return { "spring_javaformat" }
         end
         return {}
@@ -418,9 +418,9 @@ return {
         -- lsp_format = "fallback" is what formats the filetypes with no entry
         -- above, and java_formatters returns {} (no entry, in effect) for
         -- any Java buffer that isn't a spring_javaformat project — which is
-        -- most of them, so this is still what formats Java (jdtls, via the
-        -- java-google-style.xml profile in ftplugin/java.lua) in the common
-        -- case, plus XML and Lua always. It is spelled the current way, not the
+        -- most of them, so this is still what formats Java (jdtls, with its
+        -- built-in default profile — ftplugin/java.lua) in the common case,
+        -- plus Lua always. It is spelled the current way, not the
         -- old `lsp_fallback = true`: conform still translates that key for
         -- backwards compatibility but no longer documents it, and a release
         -- dropping it would silently leave those filetypes unformatted on save
@@ -438,7 +438,13 @@ return {
           if not require("config.format").enabled(bufnr) then return nil end
           return {
             timeout_ms  = 5000,
-            lsp_format  = "fallback",
+            -- "never" for a spring-javaformat project: "fallback" means "LSP
+            -- when no formatter is available", and spring_javaformat is
+            -- unavailable for the first saves while its jar is fetched — so
+            -- "fallback" would format those saves to jdtls's default style,
+            -- the one style this project's CI rejects.
+            lsp_format  = (vim.bo[bufnr].filetype == "java" and project.spring_javaformat(bufnr))
+              and "never" or "fallback",
           }
         end,
         -- No per-formatter `env = { PATH = mason/bin .. vim.env.PATH }` here any
@@ -523,42 +529,10 @@ return {
             return house
           end)(),
 
-          -- Real spring-javaformat, via its own Gradle task — see
-          -- java_formatters above for why jdtls can't run this one directly.
-          --
-          -- stdin = false: the task rewrites the file ON DISK, not stdout,
-          -- and this only ever runs from format_after_save (BufWritePost) —
-          -- by then the buffer's content already IS the on-disk content, so
-          -- there is nothing to pipe in. conform reads the file back after,
-          -- the same way it would read a formatter's stdout.
-          --
-          -- formatMain/formatTest — confirmed with `./gradlew tasks --all`
-          -- against a real project using this plugin, not guessed — have no
-          -- task dependencies (no compileJava), so a buffer with a transient
-          -- compile error mid-edit still formats. They reformat the WHOLE
-          -- source set, not just this file: the plugin's Format task extends
-          -- Gradle's SourceTask, which has no per-invocation file filter from
-          -- the CLI. Measured against a real project: ~1-2s with a warm
-          -- Gradle daemon, and idempotent — an already-formatted tree is left
-          -- untouched, so this never produces a stray diff in unrelated files.
-          --
-          -- cwd has to be the directory holding `gradlew`, not just the
-          -- nearest build file: this plugin is normally applied from a
-          -- multi-module build's root, but only the root carries the wrapper
-          -- script, and `./gradlew` fails outright run from anywhere else.
-          spring_javaformat = {
-            command = "./gradlew",
-            stdin = false,
-            require_cwd = true,
-            cwd = function(_, ctx)
-              local gradlew = project.find_upward(ctx.buf, "gradlew")[1]
-              return gradlew and vim.fs.dirname(gradlew) or nil
-            end,
-            args = function(_, ctx)
-              local task = ctx.filename:find("/src/test/java/", 1, true) and "formatTest" or "formatMain"
-              return { task, "--console=plain", "-q" }
-            end,
-          },
+          -- Real spring-javaformat on the buffer itself, stdin to stdout —
+          -- see lua/config/spring_javaformat.lua for why not `./gradlew
+          -- format`, and java_formatters above for why not jdtls.
+          spring_javaformat = require("config.spring_javaformat").formatter(),
         },
       })
     end,

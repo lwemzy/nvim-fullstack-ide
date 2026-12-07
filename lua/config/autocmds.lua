@@ -20,9 +20,9 @@ autocmd("BufReadPost", {
   end,
 })
 
--- Java: 4-wide hard tabs — matches java-google-style.xml's formatter output
--- (tabulation.char = tab, size 4; ftplugin/java.lua), so what you type before
--- format-on-save already looks like the result.
+-- Java: 4-wide hard tabs — matches the formatter jdtls uses (Eclipse's
+-- built-in default: tabulation.char = tab, size 4; ftplugin/java.lua), so what
+-- you type before format-on-save already looks like the result.
 autocmd("FileType", {
   group = augroup("java_settings", { clear = true }),
   pattern = "java",
@@ -30,8 +30,8 @@ autocmd("FileType", {
     vim.opt_local.tabstop = 4
     vim.opt_local.shiftwidth = 4
     vim.opt_local.expandtab = false
-    -- Google style §4.4: line length is 100 columns
-    vim.opt_local.colorcolumn = "100"
+    -- Eclipse's default formatter wraps code at 120 columns
+    vim.opt_local.colorcolumn = "120"
   end,
 })
 

@@ -5,9 +5,84 @@ full git history on 2026-10-09, then maintained going forward — see
 CLAUDE.md: every commit that changes behavior gets an entry here in the
 same commit.
 
+## 2026-12-01
+
+- **Remove the Google Java Style profile; format Java with jdtls's built-in default**
+  - `java-google-style.xml` is deleted and jdtls is no longer pointed at a
+    formatter profile, so Java files format with Eclipse's built-in default
+    — tab indentation, 120-column wrap — the same default VS Code's Java
+    extension uses. A project that keeps its own Eclipse formatter settings
+    (`.settings/org.eclipse.jdt.core.prefs`) now gets them; the profile url
+    used to override them for every project.
+  - The Google import layout (`importOrder = { "#", "" }`) went with it;
+    imports now follow jdtls's default grouping (java, javax, org, com).
+  - The Java column marker moves from 100 to 120 to match the new wrap, and
+    `:checkhealth nvim-ide` no longer looks for the profile file.
+  - spring-javaformat projects are unaffected: they are formatted by
+    Spring's own engine, not jdtls.
+
+- **Fix the Gradle version pin, replace the gradlew-based Spring formatter, and correct the 2026-11-15 entries**
+  - The Gradle pin from `57369c0` never reached jdtls. `wrapper.enabled` was
+    written `x ~= nil and false or nil`, which is `nil` for every `x`, and
+    jdtls reads `java.import.gradle.version` only when `wrapper.enabled` is
+    `false` — so every Gradle project still ran its own wrapper and trust
+    prompt exactly as before. Now a plain `if`, and the empty table it used
+    to send (encoded as `"wrapper":[]`) is gone too.
+  - The wrapper's version is found upward from the jdtls root, not only at
+    it: root detection stops at the nearest `settings.gradle`, which a nested
+    or included build has below the directory carrying `gradle/wrapper/`.
+    Pre-release versions (`9.0-rc-1`, milestones, snapshots) are read whole,
+    and a commented-out older `distributionUrl` is skipped instead of winning.
+  - The "no `gradle` on PATH" warning now only fires for a Gradle build. It
+    used to fire on every `.java` buffer of a Maven project on a machine with
+    no Gradle installed.
+  - `:JdtlsClean` now stops the project's spring-boot server when its root is
+    an ancestor or descendant of jdtls's, not only when the two are equal.
+    boot-ls roots at `.git`/`mvnw`/`gradlew` while jdtls also stops at
+    `settings.gradle`, so the two often differ and the JVM survived. jdtls
+    itself keeps exact matching, so a nested build's server is left alone.
+  - The `spring_javaformat` formatter ran `./gradlew formatMain`, which could
+    not work from an editor: it reformatted the whole source set on disk
+    rather than the buffer, left a `.conform.*.java` temp copy inside
+    `src/main/java`, raised "file changed since reading it" on the next save,
+    was unavailable whenever nvim's working directory was not the Gradle root,
+    sent `src/integrationTest` to `formatMain`, and could not run for Maven
+    projects at all. It now runs Spring's own formatter engine on the buffer
+    through stdin/stdout (`lua/config/spring_javaformat.lua`) — ~0.3s per
+    save, after the write, honouring the project's `.springjavaformatconfig`.
+    The engine jar comes from the local Maven/Gradle cache when it is there,
+    else a one-time download from Maven Central, checked against its sha256.
+  - Format-on-save no longer falls back to jdtls's Google style for these
+    projects. "fallback" runs the LSP whenever no formatter is available,
+    which is exactly the first saves while the jar is fetched.
+  - Detection now finds the projects it was written for: Spring Boot and
+    Spring Framework apply the plugin only in `buildSrc/build.gradle`, with
+    the version in `gradle.properties`, so neither was detected. It also
+    reads the Maven plugin's version, and treats a `.springjavaformatconfig`
+    as enough on its own.
+  - `declares_spring_boot` and the javaformat check now share one build-file
+    scan instead of two copies of the same loop.
+  - Explorer renames sent the LSP refactor request once more for every time
+    the explorer had been opened, and applied the server's edit that many
+    times over. The pinned nvim-lsp-file-operations (`3d40a10`, since
+    `f5d8f48`) subscribes to nvim-tree on every `FileType NvimTree`, so four
+    opens meant four `willRenameFiles` requests per rename — and a rename
+    before the tree had been drawn sent none. Its folder wiring also failed on
+    every folder create/remove ("Handler for event FolderCreated errored").
+    `lua/config/file_ops.lua` now makes those subscriptions itself, once.
+    This went unnoticed because the installed checkout here was an older
+    commit than the pin; every green test run before today ran against it.
+  - The 2026-11-15 entries cited three hashes that exist nowhere
+    (`e86d95a`, `9528c9f`, `1df444d`); they now cite the real commits. One
+    bullet there described a "fixed local Gradle install" this repo never
+    had; it is corrected in place.
+  - `docs/keymaps.html`: Ctrl+a (Select all) and Ctrl+g (Go to line) were
+    missing. Visual `S` was listed as both Flash and nvim-surround; Flash owns
+    it at runtime, so the surround entry now says so and points at `gS`.
+
 ## 2026-11-15
 
-- **Rewire spring-boot.nvim onto its native-LSP API again, pin jdtls's Gradle import to the project's own wrapper version, and stop leaked spring-boot JVMs on `:JdtlsClean`** (`e86d95a`)
+- **Rewire spring-boot.nvim onto its native-LSP API again, pin jdtls's Gradle import to the project's own wrapper version, and stop leaked spring-boot JVMs on :JdtlsClean** (`57369c0`)
   - spring-boot.nvim (as of upstream `9880be4`) migrated fully onto native
     `vim.lsp.config`/`vim.lsp.enable` and dropped the pre-native
     `launch.update_ls_config`/`start`/`ls_autocmd` API this config's own
@@ -19,15 +94,16 @@ same commit.
     this exact wrapper idiom back on 2026-10-09.
   - jdtls refused Gradle imports that use the project's own
     `gradle-wrapper.jar` ("could be malicious") with no way to answer the
-    prompt from Neovim, so this config forced a fixed local Gradle install —
-    which silently downgraded any project pinned to a newer version (this is
-    what broke Lombok: a project pinned to Gradle 9.8.2 got sdkman's 8.13,
-    which can't resolve a dependency set built against 9.x). Now reads the
+    prompt from Neovim. (This bullet first said the config "forced a fixed
+    local Gradle install"; nothing in this repo ever did — before this commit
+    `import.gradle` set only `java.home`. Corrected on 2026-12-01.) Now reads the
     version straight out of the project's own `gradle-wrapper.properties`
     (never executes it) and hands Buildship `java.import.gradle.version`, so
     it fetches/uses the exact pinned Gradle through its own Tooling API.
     Falls back to a fixed local install (and the wrapper's trust prompt) only
     when no `gradle-wrapper.properties` exists at all.
+    **It did not work as shipped** — see the 2026-12-01 entry: the line that
+    was meant to turn the wrapper off could never produce `false`.
   - `:JdtlsClean` only ever force-stopped the `jdtls` client for a project's
     `root_dir`. A long session turned up two live `vscode-spring-boot-tools`
     JVMs for one project after repeated `:JdtlsClean` cycles — its own
@@ -42,7 +118,7 @@ same commit.
     seam never passes anything through `init_options.workspaceFolders` to
     begin with, so that failure mode can't recur the way it did on 2026-10-09.
 
-- **Add diffbandit.nvim merge-conflict resolver, and a Spring javaformat-aware Java formatter** (`9528c9f`)
+- **Add diffbandit.nvim merge-conflict resolver, and a Spring javaformat-aware Java formatter** (`6fd1a5e`)
   - diffbandit.nvim fills a real gap in the git stack (gitsigns/diffview/neogit):
     none of them wire up a merge-conflict UI, so there was no `git mergetool`
     equivalent at all. Only its merge resolver and git-scoped diff review get
@@ -63,7 +139,7 @@ same commit.
 
 ## 2026-10-28
 
-- **Update 4 pinned plugins: neogit, nvim-lspconfig, nvim-tree.lua, schemastore.nvim** (`1df444d`)
+- **Update 4 pinned plugins: neogit, nvim-lspconfig, nvim-tree.lua, schemastore.nvim** (`435c43e`)
   - `lazy-lock.json` pins bumped to each plugin's current commit. `make lint` and `make test-unit` pass on the updated set.
 - **Fix 18 bugs found by a full-codebase code review**
   - Fifteen came out of the review; the last three were found while writing the

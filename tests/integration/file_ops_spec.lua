@@ -111,6 +111,27 @@ describe("config.file_ops", function()
     assert.is_truthy(plugin._.loaded, "nvim-tree's config should have loaded it")
   end)
 
+  it("asks exactly once per rename, however often the explorer has been opened", function()
+    -- The pinned plugin subscribes on every `FileType NvimTree`, so each time
+    -- the explorer was drawn one more handler joined: four opens, four
+    -- synchronous requests and the edit applied four times over. config.file_ops
+    -- owns the subscription now; this is what holds it to once.
+    local moved = H.write(dir .. "/Moved.java", { "package old;" })
+    local user = H.write(dir .. "/User.java", { "import old.Moved;" })
+    srv = serve(hidden(user), user, "import new.Moved;")
+    local here = vim.api.nvim_get_current_win()
+    for _ = 1, 3 do
+      vim.cmd("NvimTreeOpen " .. vim.fn.fnameescape(dir))
+      vim.cmd("NvimTreeClose")
+    end
+    vim.api.nvim_set_current_win(here)
+
+    rename(moved, dir .. "/sub/Moved.java")
+
+    assert.equals(1, #srv.requests_for("workspace/willRenameFiles"))
+    assert.same({ "import new.Moved;" }, vim.fn.readfile(user))
+  end)
+
   it("asks the server before the file moves, with both URIs", function()
     local moved = H.write(dir .. "/Moved.java", { "package old;" })
     local user = H.write(dir .. "/User.java", { "import old.Moved;" })

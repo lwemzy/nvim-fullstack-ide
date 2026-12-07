@@ -332,13 +332,13 @@ describe("ftplugin/java.lua", function()
       assert.is_nil(captured.settings.java.implementationsCodeLens)
     end)
 
-    it("points the formatter at the Google style profile that exists on disk", function()
+    it("formats with jdtls's built-in default profile, not a config-supplied one", function()
+      -- No url/profile: jdtls then uses Eclipse's built-in formatter, and a
+      -- project's own .settings/org.eclipse.jdt.core.prefs still applies. A url
+      -- pointing at a profile here would override that for every project.
       local format = captured.settings.java.format
       assert.is_true(format.enabled)
-      assert.equals("GoogleStyle", format.settings.profile)
-      -- Without a url jdtls silently uses Eclipse's own default profile, which is
-      -- not Google style at all.
-      assert.equals(1, vim.fn.filereadable(format.settings.url))
+      assert.is_nil(format.settings)
     end)
 
     it("enables parameter-name inlay hints", function()
@@ -363,10 +363,10 @@ describe("ftplugin/java.lua", function()
       end
     end)
 
-    it("separates static imports into their own block", function()
-      -- jdtls prefixes static imports with "#", so a bare { "" } interleaves them
-      -- into the ordinary import block (Google style §3.3.3 wants them apart).
-      assert.same({ "#", "" }, captured.settings.java.completion.importOrder)
+    it("leaves import order to jdtls's own default", function()
+      -- The { "#", "" } layout came with the removed Google profile. Unset,
+      -- jdtls uses its own default grouping: java, javax, org, com.
+      assert.is_nil(captured.settings.java.completion.importOrder)
     end)
 
     it("names the content provider by its registered plugin.xml id", function()
@@ -385,6 +385,92 @@ describe("ftplugin/java.lua", function()
       -- which point jdtls has already started its first project import with
       -- default preferences and failed to resolve the toolchain.
       assert.equals(captured.settings, captured.init_options.settings)
+    end)
+  end)
+
+  describe("Gradle wrapper", function()
+    local function gradle_settings() return captured.settings.java.import.gradle end
+
+    --- A Gradle project whose wrapper pins `url`'s version, with `lines`
+    --- written above the live key (comments, older URLs).
+    local function wrapped(name, url, lines)
+      local dir = java_project(name)
+      H.write(dir .. "/settings.gradle", { "rootProject.name = '" .. name .. "'" })
+      local props = vim.list_extend(vim.deepcopy(lines or {}), { "distributionUrl=" .. url })
+      H.write(dir .. "/gradle/wrapper/gradle-wrapper.properties", props)
+      return dir
+    end
+
+    local function no_gradle_on_path()
+      local real = vim.fn.exepath
+      H.stub(vim.fn, "exepath", function(name)
+        if name == "gradle" then return "" end
+        return real(name)
+      end)
+    end
+
+    it("pins the project's own Gradle and turns the wrapper jar off", function()
+      -- The 57369c0 fix, end to end: version alone does nothing, because jdtls
+      -- reads it only when wrapper.enabled is false. That line shipped as
+      -- `x and false or nil`, which is nil for every x.
+      open_java(wrapped("pin", "https\\://services.gradle.org/distributions/gradle-9.8.2-bin.zip"))
+      assert.same({ enabled = false }, gradle_settings().wrapper)
+      assert.equals("9.8.2", gradle_settings().version)
+      assert.is_nil(gradle_settings().home)
+    end)
+
+    it("reads pre-release versions whole and skips a commented-out older URL", function()
+      open_java(wrapped("rc", "https\\://services.gradle.org/distributions/gradle-9.0-rc-1-all.zip", {
+        "#distributionUrl=https\\://services.gradle.org/distributions/gradle-8.13-bin.zip",
+        "distributionBase=GRADLE_USER_HOME",
+      }))
+      assert.equals("9.0-rc-1", gradle_settings().version)
+    end)
+
+    it("finds the wrapper above a nested settings.gradle", function()
+      -- root_dir stops at the nearest settings.gradle, which an included build
+      -- has below the directory that carries gradle/wrapper/.
+      local outer = wrapped("outer", "https\\://services.gradle.org/distributions/gradle-9.8.2-bin.zip")
+      H.write(outer .. "/inner/settings.gradle", { "rootProject.name = 'inner'" })
+      H.write(outer .. "/inner/src/main/java/com/example/App.java", { "package com.example;", "public class App {}" })
+      open_java(outer .. "/inner")
+      assert.equals(vim.uv.fs_realpath(outer .. "/inner"), vim.uv.fs_realpath(captured.root_dir))
+      assert.equals("9.8.2", gradle_settings().version)
+    end)
+
+    it("leaves the wrapper alone, and sends no wrapper key, when there is nothing to pin", function()
+      no_gradle_on_path()
+      local dir = java_project("nopin")
+      H.write(dir .. "/settings.gradle", { "rootProject.name = 'nopin'" })
+      open_java(dir)
+      assert.is_nil(gradle_settings().wrapper)
+      assert.is_nil(gradle_settings().version)
+      -- An empty table here was encoded as "wrapper":[] — an array where jdtls
+      -- reads an object.
+      assert.is_nil(vim.json.encode(gradle_settings()):find('"wrapper"', 1, true))
+    end)
+
+    local function warned_about_gradle()
+      for _, n in ipairs(notifications) do
+        if type(n.msg) == "string" and n.msg:find("no `gradle` on PATH", 1, true) then return true end
+      end
+      return false
+    end
+
+    it("warns a Gradle build with nothing to pin", function()
+      no_gradle_on_path()
+      local dir = java_project("warn")
+      H.write(dir .. "/build.gradle", { "plugins { id 'java' }" })
+      open_java(dir)
+      assert.is_true(warned_about_gradle())
+    end)
+
+    it("does not warn a Maven project about a Gradle fallback it can never hit", function()
+      no_gradle_on_path()
+      local dir = java_project("maven")
+      H.write(dir .. "/pom.xml", { "<project></project>" })
+      open_java(dir)
+      assert.is_false(warned_about_gradle())
     end)
   end)
 
@@ -768,6 +854,33 @@ describe("ftplugin/java.lua", function()
 
       assert.equals(1, mine_stopped.count)
       assert.equals(0, other_stopped.count)
+    end)
+
+    it("stops the project's spring-boot server even when its root is an ancestor", function()
+      -- boot-ls roots at { .git, mvnw, gradlew }; this ftplugin also stops at
+      -- settings.gradle, so in a build whose settings.gradle sits below its .git
+      -- the two roots differ. An equality filter never matched the boot-ls
+      -- client there, and the JVM :JdtlsClean exists to reclaim survived it.
+      local root = captured.root_dir
+      local function fake(name, dir)
+        local s = fake_lsp.start({ name = name, bufnr = bufnr, root_dir = dir, capabilities = fake_lsp.caps.full })
+        H.track_client(s.id)
+        return H.spy(s.client, "stop")
+      end
+      local boot_above = fake("spring-boot", vim.fs.dirname(root))
+      local boot_elsewhere = fake("spring-boot", H.tmpdir("unrelated"))
+      -- jdtls keeps exact equality: one rooted in a nested build is a different
+      -- project, whose import must survive.
+      local nested_jdtls = fake("jdtls", root .. "/nested")
+
+      H.capture_notifications(function()
+        vim.cmd("JdtlsClean")
+        vim.wait(100)
+      end)
+
+      assert.equals(1, boot_above.count)
+      assert.equals(0, boot_elsewhere.count)
+      assert.equals(0, nested_jdtls.count)
     end)
   end)
 end)

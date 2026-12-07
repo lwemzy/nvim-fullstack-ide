@@ -215,7 +215,7 @@ describe("config.autocmds", function()
     -- returns on its first line when require("jdtls") fails, so nothing spawns
     -- and nothing waits. The same assertion in an integration spec would start
     -- a real jdtls.
-    it("applies Google Java Style indent and column marker on FileType java", function()
+    it("applies the Java indent and column marker on FileType java", function()
       -- The callback uses vim.opt_local, which resolves against the *current*
       -- buffer/window — so the buffer must already be current when FileType
       -- fires, exactly as it is in real use.
@@ -226,10 +226,10 @@ describe("config.autocmds", function()
       assert.equals(4, vim.bo[buf].tabstop)
       assert.equals(4, vim.bo[buf].shiftwidth)
       assert.is_false(vim.bo[buf].expandtab)
-      -- 100, not 80: the checked-in java-google-style.xml wraps at 100, so a
+      -- 120: jdtls's built-in Eclipse profile wraps code at 120, so a
       -- different column here would draw the guide in the wrong place
       -- relative to what format-on-save actually produces.
-      assert.equals("100", vim.wo.colorcolumn)
+      assert.equals("120", vim.wo.colorcolumn)
     end)
   end)
 

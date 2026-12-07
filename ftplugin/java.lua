@@ -145,12 +145,30 @@ end
 -- without ever running the project's wrapper jar. Only a project with no
 -- wrapper.properties at all (no version to read) falls back to a fixed
 -- local install, and only as a last resort.
+--
+-- Upward from root_dir rather than at it: root detection above stops at the
+-- nearest settings.gradle, which a composite or nested build has below the
+-- directory that actually carries gradle/wrapper/. find_upward stays bounded by
+-- the project ceiling, so this cannot pick up a wrapper from outside the repo.
 local function gradle_wrapper_version(dir)
-  local props = dir .. "/gradle/wrapper/gradle-wrapper.properties"
-  if vim.fn.filereadable(props) == 0 then return nil end
+  local project = require("config.project")
+  -- The fallback markers bound the walk for a project with no VCS root, which
+  -- would otherwise have no ceiling at all outside $HOME.
+  local props = project.find_upward(dir, "gradle/wrapper/gradle-wrapper.properties", {
+    fallback_markers = vim.list_extend({ "gradlew", "settings.gradle", "settings.gradle.kts" }, project.JAVA_BUILD_FILES),
+  })[1]
+  if not props then return nil end
   for _, line in ipairs(vim.fn.readfile(props)) do
-    local version = line:match("gradle%-([%d%.]+)%-%a+%.zip")
-    if version then return version end
+    -- The live key only: a properties file comments with # or !, and a
+    -- commented-out older distributionUrl left above the real one is common
+    -- after a `./gradlew wrapper` bump. Any version shape the URL carries —
+    -- 9.8.2, 9.0-rc-1, 8.10-milestone-2, a snapshot timestamp — is captured
+    -- whole, because Buildship's java.import.gradle.version takes exactly the
+    -- string Gradle itself uses in that file name.
+    if not line:match("^%s*[#!]") then
+      local version = line:match("^%s*distributionUrl%s*[=:].-/gradle%-(.-)%-%a+%.zip%s*$")
+      if version then return version end
+    end
   end
   return nil
 end
@@ -160,7 +178,24 @@ local gradle_version = gradle_wrapper_version(root_dir)
 local gradle_bin = vim.fn.exepath("gradle")
 -- .../candidates/gradle/current/bin/gradle -> .../candidates/gradle/current
 local gradle_home = gradle_bin ~= "" and vim.fn.fnamemodify(gradle_bin, ":h:h") or nil
-if not gradle_version and not gradle_home then
+-- Only a Gradle build has a wrapper prompt to warn about. Without this a Maven
+-- project on a machine with no `gradle` installed warned on every .java buffer
+-- it opened, about a fallback that can never happen to it.
+local is_gradle_build = vim.fn.filereadable(root_dir .. "/settings.gradle") == 1
+  or vim.fn.filereadable(root_dir .. "/settings.gradle.kts") == 1
+  or vim.fn.filereadable(root_dir .. "/build.gradle") == 1
+  or vim.fn.filereadable(root_dir .. "/build.gradle.kts") == 1
+  or vim.fn.filereadable(root_dir .. "/gradlew") == 1
+
+-- Set by a plain `if`, not `x and false or nil`: that idiom can never produce
+-- false (`true and false` is false, and `false or nil` is nil), which is what
+-- shipped in 57369c0 — wrapper.enabled never reached jdtls, so `version`/`home`
+-- below were never read and the project's wrapper and its trust prompt ran
+-- exactly as before the fix.
+local gradle_wrapper = nil
+if gradle_version or gradle_home then gradle_wrapper = { enabled = false } end
+
+if is_gradle_build and not gradle_version and not gradle_home then
   vim.notify(
     "jdtls: no `gradle` on PATH and no gradle-wrapper.properties found —\n"
       .. "falling back to this project's own wrapper (and its trust prompt).\n"
@@ -269,7 +304,10 @@ local config = {
           -- `wrapper.enabled` is false; both are left unset when neither
           -- was resolvable, so that case falls back to the normal wrapper
           -- behavior (and its prompt) rather than a broken Gradle setup.
-          wrapper = { enabled = (gradle_version or gradle_home) ~= nil and false or nil },
+          -- nil, not { enabled = nil }, when there is nothing to override
+          -- with: an empty Lua table is encoded as the JSON array `[]`, which
+          -- is not the object this setting is.
+          wrapper = gradle_wrapper,
           version = gradle_version,
           home = gradle_version == nil and gradle_home or nil,
           -- THE fix for "jdtls attaches but returns zero completions" in any
@@ -311,18 +349,13 @@ local config = {
       inlayHints = { parameterNames = { enabled = "all" } },
       -- Enable annotation processing so MapStruct/Lombok processors run in jdtls's JDT compiler
       autobuild = { enabled = true },
-      format = {
-        enabled = true,
-        settings = {
-          -- Google Java Style Guide (https://google.github.io/styleguide/javaguide.html),
-          -- via Google's own official Eclipse formatter profile. Without a url set
-          -- here, jdtls silently falls back to Eclipse's own default profile —
-          -- which is NOT Google style (different import layout, no enforced
-          -- 100-col wrap, etc.) — despite what this comment used to claim.
-          url = vim.fn.stdpath("config") .. "/java-google-style.xml",
-          profile = "GoogleStyle",
-        },
-      },
+      -- jdtls's own formatter with no profile: Eclipse's built-in default
+      -- (tab indentation, 120-column wrap) — the same default VS Code's Java
+      -- extension ships. No `settings.url` on purpose: a project that keeps its
+      -- own Eclipse formatter settings (.settings/org.eclipse.jdt.core.prefs)
+      -- still gets them, and a spring-javaformat project is formatted by
+      -- config.spring_javaformat instead (lua/plugins/editor.lua).
+      format = { enabled = true },
       signatureHelp = { enabled = true },
       -- The provider id registered in org.eclipse.jdt.ls.core's plugin.xml is
       -- "fernflowerContentProvider"; plain "fernflower" matched nothing.
@@ -345,11 +378,6 @@ local config = {
           "org.mockito.Answers.*",
           "org.hamcrest.Matchers.*",
         },
-        -- Google style §3.3.3: static imports in their own block above the
-        -- single ASCII-sorted non-static block. jdtls prefixes static imports
-        -- with "#", so dropping that group (the old `{ "" }`) interleaved them
-        -- into the ordinary block instead of separating them.
-        importOrder = { "#", "" },
       },
       sources = {
         organizeImports = {
@@ -713,12 +741,26 @@ vim.api.nvim_buf_create_user_command(0, "JdtlsClean", function()
   -- regardless of what left the earlier one stranded. Harmless if there is
   -- nothing to stop: the first early-return below still fires when neither
   -- name has a client for this root_dir.
+  --
+  -- The two servers' roots are not always equal, so "this project" is a nesting
+  -- test, not string equality: boot-ls finds its root with { .git, mvnw,
+  -- gradlew } (spring_boot/launch.lua), while root_dir here also stops at
+  -- settings.gradle. In a build whose settings.gradle sits below its .git the
+  -- jdtls root is a subdirectory of the boot-ls one, an equality filter never
+  -- matched the boot-ls client, and the JVM this block exists to stop survived.
+  -- jdtls keeps exact equality: its root IS root_dir by construction, and a
+  -- second jdtls rooted in a nested build is a different project whose import
+  -- must survive (the case the filter above exists for). The server set is
+  -- lsp_reap's — the same "JVMs worth force-stopping" list.
+  local function same_project(c)
+    local other = c.config and c.config.root_dir
+    if type(other) ~= "string" then return false end
+    if c.name == "jdtls" then return other == root_dir end
+    return vim.fs.relpath(other, root_dir) ~= nil or vim.fs.relpath(root_dir, other) ~= nil
+  end
   local clients = vim.tbl_filter(function(c)
-    return c.config and c.config.root_dir == root_dir
-  end, vim.lsp.get_clients({ name = "jdtls" }))
-  vim.list_extend(clients, vim.tbl_filter(function(c)
-    return c.config and c.config.root_dir == root_dir
-  end, vim.lsp.get_clients({ name = "spring-boot" })))
+    return require("config.lsp_reap").servers[c.name] and same_project(c)
+  end, vim.lsp.get_clients())
   if #clients == 0 then
     wipe_and_restart()
     return

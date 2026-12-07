@@ -67,25 +67,30 @@ end
 
 ---Subscribe to nvim-tree's file events and forward them to attached servers.
 ---
----Called from the tail of nvim-tree's own config (lua/plugins/ui.lua) rather
----than from the plugin's spec, because nvim-lsp-file-operations' setup()
----subscribes through nvim-tree's api and so has to run after nvim-tree.setup().
+---Called from the tail of nvim-tree's own config (lua/plugins/ui.lua), once per
+---session, after nvim-tree.setup().
+---
+---The subscriptions are made here, NOT by the plugin's setup(). Since upstream's
+---`perf(config)!` rewrite (pinned 3d40a10) its setup() no longer subscribes: it
+---registers a `FileType NvimTree` autocmd that subscribes every time an explorer
+---buffer is created. Measured in a real UI: after opening the tree four times, a
+---single rename ran four willRenameFiles handlers — four synchronous requests,
+---and the server's edit applied four times over, which corrupts the very
+---imports it was meant to fix. And a rename made before the tree had ever been
+---drawn (through the api, as the specs do) sent no request at all. Owning the
+---subscription makes it once-per-session and puts the order on one page.
+---
+---setup() is therefore not called at all; set_config is the plugin's own entry
+---point for the one value it reads at request time (timeout_ms). Nothing else
+---the old setup() did is used here: its log-rotation timer only matters with
+---debug logging on, and auto_save is deliberately off (below).
 function M.setup()
   local ok, api = pcall(require, "nvim-tree.api")
   if not ok then return end
   local Event = api.events.Event
+  local lfo = require("lsp-file-operations")
 
-  -- Before the plugin's own handler, and that ordering is load-bearing: this one
-  -- records the pre-rename state, so it has to see the buffers as they were.
-  -- nvim-tree/events.lua keeps handlers in a table.insert list and dispatches
-  -- with pairs(), which walks a sequence in insertion order — subscribing first
-  -- is therefore the mechanism. If that ever changes, this snapshot silently
-  -- becomes a post-image and every refactored file looks "dirty anyway".
-  api.events.subscribe(Event.WillRenameNode, function()
-    dirty_before = modified_bufs()
-  end)
-
-  require("lsp-file-operations").setup({
+  lfo.set_config(vim.tbl_deep_extend("force", lfo.config.get_defaults(), {
     -- The request is synchronous (client.request_sync), so this is how long the
     -- editor can sit frozen on a rename. The plugin's default is 10000, which on
     -- a cold jdtls still building its index is a ten-second hang with no
@@ -110,15 +115,38 @@ function M.setup()
     --     rewritten (git pull, an agent) is either a hidden prompt or a swallowed
     --     failure. Going through config.autosave keeps one write path, one guard
     --     and one warning for both callers.
-  })
+    auto_save = false,
+  }))
 
-  -- vim.lsp.util.apply_text_edits loads each referencing file into a buffer and
-  -- edits it in memory — it never writes. Those buffers are hidden and never
-  -- entered, so the auto_save autocmd (FocusLost/BufLeave) never fires for them
-  -- either: without this, the import fixes exist only inside nvim while :Run and
-  -- gradle compile the stale files on disk, and the feature looks broken while
-  -- technically having worked.
-  api.events.subscribe(Event.NodeRenamed, save_touched)
+  -- One handler per event, each doing its steps in order — so the snapshot is
+  -- taken before the request runs, and the write happens after the server has
+  -- been told, without depending on how nvim-tree orders separate handlers.
+  api.events.subscribe(Event.WillRenameNode, function(data)
+    dirty_before = modified_bufs()
+    lfo.will_rename(data)
+  end)
+  api.events.subscribe(Event.NodeRenamed, function(data)
+    lfo.did_rename(data)
+    -- vim.lsp.util.apply_text_edits loads each referencing file into a buffer
+    -- and edits it in memory — it never writes. Those buffers are hidden and
+    -- never entered, so the auto_save autocmd (FocusLost/BufLeave) never fires
+    -- for them either: without this, the import fixes exist only inside nvim
+    -- while :Run and gradle compile the stale files on disk, and the feature
+    -- looks broken while technically having worked.
+    save_touched()
+  end)
+
+  -- The create/delete half, same as the plugin's own integration table. The
+  -- folder events carry `folder_name` where the plugin's callbacks validate
+  -- `fname`, so they are translated here rather than passed through (the
+  -- plugin's own wiring passed them through, and every folder create/remove
+  -- raised a "Handler for event … errored" from nvim-tree).
+  api.events.subscribe(Event.WillCreateFile, function(data) lfo.will_create(data) end)
+  api.events.subscribe(Event.FileCreated, function(data) lfo.did_create(data) end)
+  api.events.subscribe(Event.FolderCreated, function(data) lfo.did_create({ fname = data.folder_name }) end)
+  api.events.subscribe(Event.WillRemoveFile, function(data) lfo.will_delete(data) end)
+  api.events.subscribe(Event.FileRemoved, function(data) lfo.did_delete(data) end)
+  api.events.subscribe(Event.FolderRemoved, function(data) lfo.did_delete({ fname = data.folder_name }) end)
 end
 
 return M

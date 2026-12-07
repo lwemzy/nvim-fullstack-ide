@@ -43,10 +43,12 @@ describe("conform formatter selection", function()
   --- attaches — and a name is all jsts_formatters looks at.
   local named_buffer = H.named_buf
 
-  --- What the config would run for a typescript buffer in `fixture`.
-  local function selection_in(fixture)
-    local dir = H.fixture(fixture)
-    return conform.formatters_by_ft.typescript(named_buffer(dir .. "/src/index.ts")), dir
+  --- What the config would run for a `ft` buffer at `rel` inside `fixture`
+  --- (default: a typescript buffer at src/index.ts). `fixture` may also be a
+  --- directory already copied with H.fixture, for a case that edits it first.
+  local function selection_in(fixture, ft, rel)
+    local dir = vim.startswith(fixture, "/") and fixture or H.fixture(fixture)
+    return conform.formatters_by_ft[ft or "typescript"](named_buffer(dir .. "/" .. (rel or "src/index.ts")))
   end
 
   describe("jsts_formatters", function()
@@ -174,37 +176,136 @@ describe("conform formatter selection", function()
   end)
 
   describe("java_formatters", function()
+    local APP = "src/main/java/com/example/App.java"
+    local DEMO = "src/main/java/com/example/demo/DemoApplication.java"
+    local SPRING = { "spring_javaformat" }
+
     --- What the config would run for a java buffer in `fixture`.
-    local function java_selection_in(fixture)
-      local dir = H.fixture(fixture)
-      return conform.formatters_by_ft.java(named_buffer(dir .. "/src/main/java/com/example/App.java")), dir
+    local function java_in(fixture, rel) return selection_in(fixture, "java", rel or APP) end
+
+    --- The spring-gradle fixture, with its build.gradle's plugins block
+    --- replaced by `plugins` (one line per entry).
+    local function spring_gradle(plugins)
+      local dir = H.fixture("spring-gradle")
+      local lines = { "plugins {", "\tid 'java'", "\tid 'org.springframework.boot' version '3.3.4'" }
+      vim.list_extend(lines, plugins or {})
+      table.insert(lines, "}")
+      H.write(dir .. "/build.gradle", lines)
+      return dir
+    end
+
+    local function detected(dir, rel)
+      return require("config.project").spring_javaformat(named_buffer(dir .. "/" .. (rel or DEMO)))
     end
 
     it("returns {} for plain Java, deferring to the lsp_format fallback", function()
-      assert.same({}, (java_selection_in("java-plain")))
+      assert.same({}, java_in("java-plain"))
     end)
 
     it("returns {} for an ordinary Spring Boot project that doesn't apply io.spring.javaformat", function()
       -- The common case: most Spring Boot *applications* never pull this
-      -- plugin in, and jdtls's own Google-style formatter (the lsp_format
+      -- plugin in, and jdtls's own default formatter (the lsp_format
       -- fallback) is the right answer for them, same as plain Java.
-      assert.same({}, (java_selection_in("spring-gradle")))
+      assert.same({}, java_in("spring-gradle"))
     end)
 
     it("routes to spring_javaformat for a project that applies io.spring.javaformat", function()
-      -- The one shape jdtls cannot format on its own: see the formatter's own
-      -- comment in lua/plugins/editor.lua for why.
-      local dir = H.fixture("spring-gradle")
-      H.write(dir .. "/build.gradle", {
-        "plugins {",
-        "\tid 'java'",
-        "\tid 'org.springframework.boot' version '3.3.4'",
-        "\tid 'io.spring.dependency-management' version '1.1.6'",
-        "\tid 'io.spring.javaformat' version '0.0.48'",
+      local dir = spring_gradle({ "\tid 'io.spring.javaformat' version '0.0.47'" })
+      assert.same(SPRING, java_in(dir, DEMO))
+      assert.equals("0.0.47", detected(dir).version)
+    end)
+
+    it("detects the plugin applied only from buildSrc, with its version in gradle.properties", function()
+      -- How Spring Boot and Spring Framework themselves do it: neither their
+      -- root nor their module build files mention io.spring.javaformat, so a
+      -- build-file scan alone answered "no" for the very repos this is for.
+      local dir = spring_gradle()
+      H.write(dir .. "/buildSrc/build.gradle", {
+        "dependencies {",
+        '\timplementation "io.spring.javaformat:spring-javaformat-gradle-plugin:${javaFormatVersion}"',
         "}",
       })
-      local got = conform.formatters_by_ft.java(named_buffer(dir .. "/src/main/java/com/example/demo/DemoApplication.java"))
-      assert.same({ "spring_javaformat" }, got)
+      H.write(dir .. "/gradle.properties", { "javaFormatVersion=0.0.43" })
+      assert.same(SPRING, java_in(dir, DEMO))
+      assert.equals("0.0.43", detected(dir).version)
+    end)
+
+    it("detects the Maven plugin and reads its version", function()
+      local dir = H.fixture("java-plain")
+      H.write(dir .. "/pom.xml", {
+        "<project><build><plugins><plugin>",
+        "  <groupId>io.spring.javaformat</groupId>",
+        "  <artifactId>spring-javaformat-maven-plugin</artifactId>",
+        "  <version>0.0.45</version>",
+        "</plugin></plugins></build></project>",
+      })
+      assert.same(SPRING, java_in(dir))
+      assert.equals("0.0.45", detected(dir, APP).version)
+    end)
+
+    it("detects a .springjavaformatconfig even when no build file names the plugin", function()
+      local dir = spring_gradle()
+      H.write(dir .. "/.springjavaformatconfig", { "indentation-style=spaces" })
+      assert.same(SPRING, java_in(dir, DEMO))
+      assert.is_nil(detected(dir).version)
+    end)
+
+    it("turns the LSP fallback off for these projects, so an unready formatter never means jdtls's style", function()
+      -- lsp_format = "fallback" runs jdtls whenever no formatter is
+      -- *available*, and spring_javaformat is unavailable for the first saves
+      -- while its jar is being fetched — "fallback" would format exactly those
+      -- saves in the one style this project's CI rejects. Driven through
+      -- conform's own BufWritePost handler, which is the only caller of
+      -- format_after_save, with conform.format spied so nothing runs.
+      local calls = H.spy(conform, "format")
+      local function lsp_format_on_save(dir, rel)
+        local buf = H.quiet_buffer(dir .. "/" .. rel, "java")
+        vim.api.nvim_exec_autocmds("BufWritePost", { buffer = buf })
+        return calls[#calls][1].lsp_format
+      end
+      assert.equals("never", lsp_format_on_save(spring_gradle({ "\tid 'io.spring.javaformat' version '0.0.48'" }), DEMO))
+      assert.equals("fallback", lsp_format_on_save(H.fixture("java-plain"), APP))
+    end)
+  end)
+
+  describe("spring_javaformat formatter", function()
+    local sjf = require("config.spring_javaformat")
+
+    it("formats the buffer itself, in Spring style, touching nothing on disk", function()
+      -- The one test here that runs the real engine. It needs the jar already
+      -- on this machine (Maven/Gradle cache or a previous fetch) — the suite
+      -- never downloads anything.
+      if not sjf.jar(sjf.DEFAULT_VERSION) then
+        return H.skip("spring-javaformat " .. sjf.DEFAULT_VERSION .. " is not cached; save a file in such a project once")
+      end
+      local dir = H.fixture("spring-gradle")
+      H.write(dir .. "/build.gradle", { "plugins { id 'io.spring.javaformat' version '" .. sjf.DEFAULT_VERSION .. "' }" })
+      local path = dir .. "/src/main/java/com/example/demo/Ugly.java"
+      local ugly = { "package com.example.demo;", "public class Ugly {", "  void f( ){ int x=1;}", "}" }
+      H.write(path, ugly)
+      local sibling = H.write(dir .. "/src/main/java/com/example/demo/Other.java", ugly)
+      local buf = H.quiet_buffer(path, "java")
+
+      -- First use compiles the helper class; that is asynchronous.
+      assert.is_true(vim.wait(30000, function() return sjf.available(buf) end, 100), "formatter never became available")
+      local ok, err = conform.format({ bufnr = buf, formatters = { "spring_javaformat" }, async = false, timeout_ms = 20000 })
+      assert.is_true(ok, tostring(err))
+
+      local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+      -- Spring style: tabs, a blank line after the class header, braces spaced.
+      assert.truthy(vim.tbl_contains(lines, "\tvoid f() {"), table.concat(lines, "\n"))
+      assert.truthy(vim.tbl_contains(lines, "\t\tint x = 1;"))
+      -- stdin to stdout: the file on disk, its sibling, and the source tree
+      -- are exactly as they were. The ./gradlew version rewrote the whole
+      -- source set and left a .conform.*.java copy beside the file.
+      assert.same(ugly, vim.fn.readfile(path))
+      assert.same(ugly, vim.fn.readfile(sibling))
+      assert.same({}, vim.fn.glob(dir .. "/src/main/java/com/example/demo/.conform*", true, true))
+    end)
+
+    it("is unavailable, and quietly so, outside a spring-javaformat project", function()
+      local buf = H.named_buf(H.fixture("spring-gradle") .. "/src/main/java/com/example/demo/DemoApplication.java")
+      assert.is_false(sjf.available(buf))
     end)
   end)
 

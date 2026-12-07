@@ -153,6 +153,23 @@ function M.java_build_files(source)
   })
 end
 
+--- The first readable file in `files` whose text matches `pattern`: its path,
+--- its text, and the pattern's first capture (or the whole match). The text is
+--- given a leading newline, so a `\n`-anchored pattern also matches line one.
+---
+--- One loop for every "does a build file say X" question here: the copy-per-
+--- question shape this replaced is the drift the header warns about.
+local function first_match(files, pattern)
+  for _, file in ipairs(files) do
+    local ok, lines = pcall(vim.fn.readfile, file)
+    if ok then
+      local text = "\n" .. table.concat(lines, "\n")
+      local hit = text:match(pattern)
+      if hit then return file, text, hit end
+    end
+  end
+end
+
 --- Does any build file above `source` actually declare Spring Boot?
 ---
 --- Checks build.gradle/build.gradle.kts/pom.xml content for the
@@ -166,36 +183,66 @@ end
 --- plain main-class launch. Two copies of this heuristic would drift into a
 --- project whose properties complete but whose Run button runs the wrong thing.
 function M.declares_spring_boot(source)
-  for _, file in ipairs(M.java_build_files(source)) do
-    local ok, lines = pcall(vim.fn.readfile, file)
-    if ok and table.concat(lines, "\n"):find("org%.springframework%.boot") then
-      return true
-    end
-  end
-  return false
+  return first_match(M.java_build_files(source), "org%.springframework%.boot") ~= nil
 end
 
---- Does any build file above `source` apply the `io.spring.javaformat` Gradle
---- plugin?
+--- Does the project above `source` format with spring-javaformat, and which
+--- version? Returns nil, or `{ version = "0.0.48"|nil, root = dir }`, where
+--- `root` is the directory of the outermost build file (the one a project-wide
+--- .springjavaformatconfig sits beside) and `version` is nil when the build
+--- names the plugin but not a version this can read.
 ---
 --- Deliberately its own check rather than folded into declares_spring_boot:
 --- this is an opt-in convention (the one the actual Spring Framework/Boot
---- repos build with) that most Spring Boot *applications* do not pull in, and
---- it changes jdtls's own java.formatter.settings.url/profile preference,
---- which plain Google style would otherwise answer — io.spring.javaformat is
---- not an Eclipse formatter profile at all (it is a separate, shaded-Eclipse
---- formatter engine with its own AST passes, invoked only through its own
---- Gradle/Maven plugin), so a project using it needs Format on save
---- routed through Gradle (see the spring_javaformat conform formatter in
---- lua/plugins/editor.lua) instead of jdtls's LSP formatting.
-function M.declares_spring_javaformat(source)
-  for _, file in ipairs(M.java_build_files(source)) do
-    local ok, lines = pcall(vim.fn.readfile, file)
-    if ok and table.concat(lines, "\n"):find("io%.spring%.javaformat") then
-      return true
+--- repos build with) that most Spring Boot *applications* do not pull in.
+--- io.spring.javaformat is not an Eclipse formatter profile jdtls could load —
+--- it is a separate, shaded-Eclipse engine with its own AST passes — so a
+--- project using it needs Format on save routed to that engine (the
+--- spring_javaformat conform formatter, lua/plugins/editor.lua) and away from
+--- jdtls's default style.
+---
+--- Three places say so, and the real Spring repos use the one a build-file
+--- scan alone misses:
+---   * a build file, as a Gradle plugin id/classpath coordinate or the Maven
+---     spring-javaformat-maven-plugin;
+---   * buildSrc/build.gradle(.kts) beside a build file — Spring Boot and Spring
+---     Framework apply it only there, through their own convention plugins, so
+---     neither their root nor their module build files mention it;
+---   * a .springjavaformatconfig file, which only a project using it has.
+function M.spring_javaformat(source)
+  local builds = M.java_build_files(source)
+  if #builds == 0 then return nil end
+  local root = vim.fs.dirname(builds[#builds])
+
+  local files = vim.list_extend({}, builds)
+  local dirs = {}
+  for _, file in ipairs(builds) do
+    local dir = vim.fs.dirname(file)
+    if not dirs[dir] then
+      dirs[dir] = true
+      table.insert(files, dir .. "/buildSrc/build.gradle")
+      table.insert(files, dir .. "/buildSrc/build.gradle.kts")
     end
   end
-  return false
+
+  local text = select(2, first_match(files, "io%.spring%.javaformat"))
+  if not text then
+    if not M.find_upward(source, ".springjavaformatconfig", { fallback_markers = M.JAVA_BUILD_FILES })[1] then return nil end
+    return { root = root }
+  end
+
+  local version = text:match("io%.spring%.javaformat['\"]%)?%s*version%s*['\"]([%d%.]+)['\"]")
+    or text:match("io%.spring%.javaformat:spring%-javaformat%-[%w%-]+:([%d%.]+)")
+    or text:match("<artifactId>spring%-javaformat%-maven%-plugin</artifactId>%s*<version>([%d%.]+)</version>")
+    or text:match("<spring%-javaformat%.version>([%d%.]+)</spring%-javaformat%.version>")
+  if not version then
+    -- The Spring repos' shape: `…:spring-javaformat-gradle-plugin:${javaFormatVersion}`
+    -- with the number itself in gradle.properties beside the root build file.
+    local props = {}
+    for dir in pairs(dirs) do table.insert(props, dir .. "/gradle.properties") end
+    version = select(3, first_match(props, "\n%s*[%w%.]*[Jj]ava[Ff]ormat[%w%.]*%s*=%s*([%d%.]+)"))
+  end
+  return { version = version, root = root }
 end
 
 return M
