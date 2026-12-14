@@ -22,14 +22,16 @@ autocmd("BufReadPost", {
 
 -- Java: 4-wide hard tabs — matches the formatter jdtls uses (Eclipse's
 -- built-in default: tabulation.char = tab, size 4; ftplugin/java.lua), so what
--- you type before format-on-save already looks like the result.
+-- you type before format-on-save already looks like the result. A project that
+-- formats with palantir-java-format (config.project) gets 4 soft spaces
+-- instead, because that is what Palantir writes.
 autocmd("FileType", {
   group = augroup("java_settings", { clear = true }),
   pattern = "java",
-  callback = function()
+  callback = function(args)
     vim.opt_local.tabstop = 4
     vim.opt_local.shiftwidth = 4
-    vim.opt_local.expandtab = false
+    vim.opt_local.expandtab = require("config.project").palantir_java_format(args.buf)
     -- Eclipse's default formatter wraps code at 120 columns
     vim.opt_local.colorcolumn = "120"
   end,

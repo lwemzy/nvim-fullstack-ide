@@ -231,6 +231,18 @@ describe("config.autocmds", function()
       -- relative to what format-on-save actually produces.
       assert.equals("120", vim.wo.colorcolumn)
     end)
+
+    it("uses 4 soft spaces in a project that formats with palantir-java-format", function()
+      -- Palantir writes spaces, so hard tabs here would be re-indented on every save.
+      local dir = H.tmpdir("java-palantir")
+      H.write(dir .. "/build.gradle", { "spotless { java { palantirJavaFormat('2.97.0') } }" })
+      local buf = H.scratch({ name = dir .. "/src/main/java/Foo.java" })
+      H.stub(vim.wo, "colorcolumn", vim.wo.colorcolumn)
+      vim.bo[buf].filetype = "java"
+
+      assert.is_true(vim.bo[buf].expandtab)
+      assert.equals(4, vim.bo[buf].shiftwidth)
+    end)
   end)
 
   describe("js_ts_settings", function()

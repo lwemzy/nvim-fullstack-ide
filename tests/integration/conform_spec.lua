@@ -194,6 +194,16 @@ describe("conform formatter selection", function()
       return dir
     end
 
+    --- The java-plain fixture with a Spotless block that formats with Palantir.
+    local function palantir_gradle()
+      local dir = H.fixture("java-plain")
+      H.write(dir .. "/build.gradle", {
+        "plugins { id 'java'; id 'com.diffplug.spotless' version '8.1.0' }",
+        "spotless { java { palantirJavaFormat('2.97.0') } }",
+      })
+      return dir
+    end
+
     local function detected(dir, rel)
       return require("config.project").spring_javaformat(named_buffer(dir .. "/" .. (rel or DEMO)))
     end
@@ -264,7 +274,24 @@ describe("conform formatter selection", function()
         return calls[#calls][1].lsp_format
       end
       assert.equals("never", lsp_format_on_save(spring_gradle({ "\tid 'io.spring.javaformat' version '0.0.48'" }), DEMO))
+      assert.equals("never", lsp_format_on_save(palantir_gradle(), APP))
       assert.equals("fallback", lsp_format_on_save(H.fixture("java-plain"), APP))
+    end)
+
+    it("routes to palantir-java-format for a project whose Spotless config names it", function()
+      assert.same({ "palantir-java-format" }, java_in(palantir_gradle()))
+    end)
+
+    it("detects palantir-java-format in a Maven Spotless config", function()
+      local dir = H.fixture("java-plain")
+      H.write(dir .. "/pom.xml", {
+        "<project><build><plugins><plugin>",
+        "  <groupId>com.diffplug.spotless</groupId>",
+        "  <artifactId>spotless-maven-plugin</artifactId>",
+        "  <configuration><java><palantirJavaFormat/></java></configuration>",
+        "</plugin></plugins></build></project>",
+      })
+      assert.same({ "palantir-java-format" }, java_in(dir))
     end)
   end)
 

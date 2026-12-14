@@ -245,4 +245,17 @@ function M.spring_javaformat(source)
   return { version = version, root = root }
 end
 
+--- Does a build file above `source` format with palantir-java-format? True when
+--- one names it: Spotless's `palantirJavaFormat(...)` (Gradle) or
+--- `<palantirJavaFormat>` (Maven), or the `com.palantir.java-format` Gradle
+--- plugin / `palantir-java-format` coordinate.
+---
+--- Routes Format on save to the palantir-java-format conform formatter
+--- (lua/plugins/editor.lua) and switches the buffer to 4 soft spaces
+--- (lua/config/autocmds.lua): jdtls's tab-indented default is exactly what
+--- such a project's `spotlessCheck` rejects.
+function M.palantir_java_format(source)
+  return first_match(M.java_build_files(source), "palantir[%.%-]?[Jj]ava[%-]?[Ff]ormat") ~= nil
+end
+
 return M

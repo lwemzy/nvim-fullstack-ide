@@ -394,6 +394,12 @@ return {
         if project.spring_javaformat(bufnr) then
           return { "spring_javaformat" }
         end
+        -- A project whose build declares palantir-java-format (e.g. Spotless's
+        -- palantirJavaFormat) gets that engine: the mason binary, stdin to
+        -- stdout, conform's built-in definition.
+        if project.palantir_java_format(bufnr) then
+          return { "palantir-java-format" }
+        end
         return {}
       end
 
@@ -443,7 +449,10 @@ return {
             -- unavailable for the first saves while its jar is fetched — so
             -- "fallback" would format those saves to jdtls's default style,
             -- the one style this project's CI rejects.
-            lsp_format  = (vim.bo[bufnr].filetype == "java" and project.spring_javaformat(bufnr))
+            -- The same goes for palantir-java-format: if its binary is missing,
+            -- skipping the save's format beats writing jdtls's tabs.
+            lsp_format  = (vim.bo[bufnr].filetype == "java"
+                and (project.spring_javaformat(bufnr) or project.palantir_java_format(bufnr)))
               and "never" or "fallback",
           }
         end,
