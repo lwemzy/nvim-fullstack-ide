@@ -379,6 +379,15 @@ local config = {
           "org.hamcrest.Matchers.*",
         },
       },
+      -- Unused imports go and the rest are sorted when the file is written, as
+      -- IntelliJ and VS Code do. jdtls answers textDocument/willSaveWaitUntil and
+      -- Neovim sends it on BufWritePre (measured: ~45ms). Off for a
+      -- spring-javaformat project: its formatter runs after the write and
+      -- orders imports its own way, so the two would rewrite each other on
+      -- every save — the same loop lua/config/format.lua guards eslint against.
+      saveActions = {
+        organizeImports = require("config.project").spring_javaformat(root_dir) == nil,
+      },
       sources = {
         organizeImports = {
           starThreshold = 9999,
@@ -742,25 +751,9 @@ vim.api.nvim_buf_create_user_command(0, "JdtlsClean", function()
   -- nothing to stop: the first early-return below still fires when neither
   -- name has a client for this root_dir.
   --
-  -- The two servers' roots are not always equal, so "this project" is a nesting
-  -- test, not string equality: boot-ls finds its root with { .git, mvnw,
-  -- gradlew } (spring_boot/launch.lua), while root_dir here also stops at
-  -- settings.gradle. In a build whose settings.gradle sits below its .git the
-  -- jdtls root is a subdirectory of the boot-ls one, an equality filter never
-  -- matched the boot-ls client, and the JVM this block exists to stop survived.
-  -- jdtls keeps exact equality: its root IS root_dir by construction, and a
-  -- second jdtls rooted in a nested build is a different project whose import
-  -- must survive (the case the filter above exists for). The server set is
-  -- lsp_reap's — the same "JVMs worth force-stopping" list.
-  local function same_project(c)
-    local other = c.config and c.config.root_dir
-    if type(other) ~= "string" then return false end
-    if c.name == "jdtls" then return other == root_dir end
-    return vim.fs.relpath(other, root_dir) ~= nil or vim.fs.relpath(root_dir, other) ~= nil
-  end
-  local clients = vim.tbl_filter(function(c)
-    return require("config.lsp_reap").servers[c.name] and same_project(c)
-  end, vim.lsp.get_clients())
+  -- Which servers count as this project's (exact root for jdtls, nesting for
+  -- spring-boot) is config.lsp_reap's call, next to the list of servers it reaps.
+  local clients = require("config.lsp_reap").project_clients(root_dir)
   if #clients == 0 then
     wipe_and_restart()
     return

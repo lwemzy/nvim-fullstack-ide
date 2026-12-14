@@ -262,4 +262,52 @@ describe("config.lsp_reap", function()
       end
     end)
   end)
+
+  describe("project_clients", function()
+    --- A fake server `name` rooted at exactly `root`.
+    local function rooted(name, root)
+      local buf = H.scratch({ lines = { "x" } })
+      local srv = fake_lsp.start({ name = name, bufnr = buf, root_dir = root })
+      H.track_client(srv.id)
+      return srv
+    end
+
+    local function ids(root)
+      local out = {}
+      for _, c in ipairs(reap.project_clients(root)) do out[#out + 1] = c.id end
+      table.sort(out)
+      return out
+    end
+
+    it("matches jdtls by exact root only", function()
+      -- A second jdtls in a nested build is another project; cleaning the outer
+      -- one must not force it into a fresh 30s import.
+      local root = H.tmpdir("pc-exact")
+      vim.fn.mkdir(root .. "/nested", "p")
+      local outer = rooted("jdtls", root)
+      local inner = rooted("jdtls", root .. "/nested")
+      assert.same({ outer.id }, ids(root))
+      assert.same({ inner.id }, ids(root .. "/nested"))
+    end)
+
+    it("matches spring-boot when either root contains the other", function()
+      -- boot-ls roots at .git, jdtls also at settings.gradle, so the two roots
+      -- differ in a build whose settings.gradle sits below its .git.
+      local root = H.tmpdir("pc-nest")
+      vim.fn.mkdir(root .. "/sub", "p")
+      local boot = rooted("spring-boot", root)
+      assert.same({ boot.id }, ids(root .. "/sub"))
+      assert.same({ boot.id }, ids(root))
+      local deep = rooted("spring-boot", root .. "/sub")
+      assert.same({ boot.id, deep.id }, ids(root))
+    end)
+
+    it("ignores servers it does not reap and unrelated roots", function()
+      local root = H.tmpdir("pc-other")
+      local elsewhere = H.tmpdir("pc-elsewhere")
+      rooted("lua_ls", root)
+      rooted("jdtls", elsewhere)
+      assert.same({}, ids(root))
+    end)
+  end)
 end)

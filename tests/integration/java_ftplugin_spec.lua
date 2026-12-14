@@ -369,6 +369,23 @@ describe("ftplugin/java.lua", function()
       assert.is_nil(captured.settings.java.completion.importOrder)
     end)
 
+    it("organizes imports on save in an ordinary project", function()
+      assert.is_true(captured.settings.java.saveActions.organizeImports)
+    end)
+
+    it("leaves import order to spring-javaformat in a project that applies it", function()
+      -- Its formatter runs after the write and orders imports its own way, so
+      -- jdtls reordering them on save too would make the two rewrite each other
+      -- on every write.
+      local dir = java_project("save-actions-spring")
+      vim.fn.writefile({
+        "plugins { id 'java'; id 'io.spring.javaformat' version '0.0.48' }",
+      }, dir .. "/build.gradle")
+      captured = nil
+      open_java(dir)
+      assert.is_false(captured.settings.java.saveActions.organizeImports)
+    end)
+
     it("names the content provider by its registered plugin.xml id", function()
       -- Plain "fernflower" matches nothing; decompiled sources then never appear.
       assert.equals("fernflowerContentProvider", captured.settings.java.contentProvider.preferred)

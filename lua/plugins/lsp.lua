@@ -12,7 +12,7 @@ return {
 
   -- LSP installer UI
   {
-    "williamboman/mason.nvim",
+    "mason-org/mason.nvim",
     -- No trigger of its own: mason is only ever reached as a dependency of
     -- mason-lspconfig / mason-tool-installer below, or by typing one of its
     -- commands. Its registry alone costs ~25ms of requires at startup, and
@@ -40,7 +40,7 @@ return {
 
   -- Ensures LSP servers are installed; automatic_enable hands off to vim.lsp.enable
   {
-    "williamboman/mason-lspconfig.nvim",
+    "mason-org/mason-lspconfig.nvim",
     -- lazy = true with no trigger: reached as a dependency of nvim-lspconfig, or
     -- by mason-tool-installer, which require()s this module to map lspconfig names
     -- onto mason package names.
@@ -54,7 +54,7 @@ return {
     -- without reading a file, which is every scratch buffer and anything a plugin
     -- creates, got no language server and no error for the whole session.
     lazy = true,
-    dependencies = { "williamboman/mason.nvim" },
+    dependencies = { "mason-org/mason.nvim" },
     config = function()
       require("mason-lspconfig").setup({
         ensure_installed = {
@@ -83,7 +83,7 @@ return {
     -- VeryLazy runs it just after the session is usable instead.
     event = "VeryLazy",
     cmd = { "MasonToolsInstall", "MasonToolsUpdate", "MasonToolsClean" },
-    dependencies = { "williamboman/mason.nvim" },
+    dependencies = { "mason-org/mason.nvim" },
     config = function()
       require("mason-tool-installer").setup({
         -- oxfmt runs the house JS/TS style (the oxfmt_house fallback in
@@ -135,7 +135,7 @@ return {
     -- and cmp-nvim-lsp in with it as dependencies.
     event = { "BufReadPre", "BufNewFile" },
     dependencies = {
-      "williamboman/mason-lspconfig.nvim",
+      "mason-org/mason-lspconfig.nvim",
       "hrsh7th/cmp-nvim-lsp",
       "b0o/schemastore.nvim",
       "folke/lazydev.nvim",

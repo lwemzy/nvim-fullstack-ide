@@ -5,6 +5,27 @@ full git history on 2026-10-09, then maintained going forward — see
 CLAUDE.md: every commit that changes behavior gets an entry here in the
 same commit.
 
+## 2026-12-13
+
+- **Add structural text objects and Java save actions, move mason to its new org, and update every plugin**
+  - `nvim-treesitter-textobjects` (loaded by its keys, nothing at startup)
+    adds `af`/`if` (function), `ac`/`ic` (class) and `aa`/`ia` (parameter) in
+    operator-pending and visual mode, for Java and TypeScript. Neovim 0.12's
+    built-in `an`/`in` only grows a selection node by node.
+  - jdtls organizes imports on save (`java.saveActions.organizeImports`):
+    unused imports go and the rest are sorted, ~45ms per write. Off in a
+    spring-javaformat project, whose formatter runs after the write and orders
+    imports differently.
+  - `williamboman/mason*.nvim` specs now name `mason-org/*`, the repositories
+    GitHub redirects them to. The clone directories and lock keys are unchanged.
+  - `lazy-lock.json`: every plugin moved to its latest commit, including
+    nvim-lsp-file-operations and diffbandit.nvim, which were held back. The
+    full suite passes and startup is unchanged (~52ms).
+  - The rule for which servers `:JdtlsClean` stops now lives in
+    `config.lsp_reap.project_clients`, next to the list of servers it reaps,
+    instead of inline in `ftplugin/java.lua`. No behavior change; it has unit
+    tests of its own.
+
 ## 2026-12-01
 
 - **Remove the Google Java Style profile; format Java with jdtls's built-in default**

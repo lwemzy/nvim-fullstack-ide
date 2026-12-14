@@ -79,6 +79,39 @@ return {
     end,
   },
 
+  -- Structural text objects: `daf` deletes a function, `vic` selects a class
+  -- body, `cia` changes a parameter. Neovim 0.12's built-in `an`/`in` grows a
+  -- selection node by node, but has no *named* objects, which is the gap this
+  -- fills. Loaded by its keys, so it adds nothing to startup; the queries it
+  -- uses ship with the plugin and need no parser the config does not install.
+  {
+    "nvim-treesitter/nvim-treesitter-textobjects",
+    branch = "main",
+    dependencies = { "nvim-treesitter/nvim-treesitter" },
+    keys = (function()
+      local objects = {
+        { "f", "@function", "function" },
+        { "c", "@class", "class" },
+        { "a", "@parameter", "parameter" },
+      }
+      local keys = {}
+      for _, o in ipairs(objects) do
+        for _, side in ipairs({ { "a", "outer", "around" }, { "i", "inner", "inside" } }) do
+          keys[#keys + 1] = {
+            side[1] .. o[1],
+            function()
+              require("nvim-treesitter-textobjects.select").select_textobject(o[2] .. "." .. side[2], "textobjects")
+            end,
+            mode = { "x", "o" },
+            desc = ("Select %s %s"):format(side[3], o[3]),
+          }
+        end
+      end
+      return keys
+    end)(),
+    opts = { select = { lookahead = true } },
+  },
+
   -- Sticky enclosing function/class signature at the top of the window
   {
     "nvim-treesitter/nvim-treesitter-context",

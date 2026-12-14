@@ -131,6 +131,30 @@ function M.sweep(now)
   return stopped, live
 end
 
+--- The JVM servers that belong to the project rooted at `root_dir`.
+---
+--- "This project" is not one test for every server. jdtls roots at exactly
+--- `root_dir` by construction (ftplugin/java.lua computes it), and a second
+--- jdtls rooted in a nested build is a different project whose import must
+--- survive, so jdtls gets exact equality. boot-ls finds its root with
+--- { .git, mvnw, gradlew } (spring_boot/launch.lua) while jdtls also stops at
+--- settings.gradle, so in a build whose settings.gradle sits below its .git the
+--- jdtls root is a subdirectory of the boot-ls one — equality never matched the
+--- boot-ls client and the JVM :JdtlsClean exists to stop survived. spring-boot
+--- therefore matches when either root contains the other.
+---
+---@param root_dir string
+---@return vim.lsp.Client[]
+function M.project_clients(root_dir)
+  return vim.tbl_filter(function(c)
+    if not M.servers[c.name] then return false end
+    local other = c.config and c.config.root_dir
+    if type(other) ~= "string" then return false end
+    if c.name == "jdtls" then return other == root_dir end
+    return vim.fs.relpath(other, root_dir) ~= nil or vim.fs.relpath(root_dir, other) ~= nil
+  end, vim.lsp.get_clients())
+end
+
 --- Arm the next sweep, unless one is already pending.
 function M.schedule()
   if scheduled then return end
