@@ -1,5 +1,5 @@
 -- End-to-end editing behaviour of the booted config: the autocmds in
--- lua/config/autocmds.lua driven with real files, real writes and real buffer
+-- lua/config/core/autocmds.lua driven with real files, real writes and real buffer
 -- switches.
 --
 -- These are the autocmds that touch the user's data. A unit spec can prove the

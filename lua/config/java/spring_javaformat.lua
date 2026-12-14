@@ -74,7 +74,7 @@ end
 
 --- The JDK to compile and run the helper with: { java, javac } or nil.
 local function toolchain()
-  local jdk = require("config.jdk").server_jdk(MIN_JAVA)
+  local jdk = require("config.java.jdk").server_jdk(MIN_JAVA)
   if not jdk then return nil end
   local java, javac = jdk.path .. "/bin/java", jdk.path .. "/bin/javac"
   if vim.fn.executable(java) == 0 or vim.fn.executable(javac) == 0 then return nil end
@@ -169,7 +169,7 @@ end
 --- Can `bufnr` be formatted right now? Starts the fetch/compile when not, so
 --- the first save in a project is what sets it up.
 function M.available(bufnr)
-  local info = require("config.project").spring_javaformat(bufnr)
+  local info = require("config.java.project").spring_javaformat(bufnr)
   if not info then return false end
   local version = info.version or M.DEFAULT_VERSION
   if M.jar(version) and helper_ready() and toolchain() then return true end
@@ -188,7 +188,7 @@ function M.formatter()
       return tools and tools.java or "java"
     end,
     args = function(_, ctx)
-      local info = require("config.project").spring_javaformat(ctx.buf)
+      local info = require("config.java.project").spring_javaformat(ctx.buf)
       local jar = M.jar((info and info.version) or M.DEFAULT_VERSION)
       -- The file's own path: JavaFormatConfig.findFrom walks up from it to the
       -- nearest .springjavaformatconfig (indentation style, Java baseline).

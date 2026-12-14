@@ -1,6 +1,6 @@
 -- Run any build task, not just the project's run target.
 --
--- lua/config/runner.lua resolves exactly two commands per project — the one Run
+-- lua/config/run/runner.lua resolves exactly two commands per project — the one Run
 -- starts and the one Debug starts — because that is what a toolbar needs. It
 -- does the hard part already: walking up for pom.xml / build.gradle /
 -- package.json, preferring ./gradlew and ./mvnw over the system tool, reading
@@ -13,7 +13,7 @@
 -- `runner.target()` says which project and which tool, `runner.tool_cmd()` gives
 -- the wrapper-aware invocation, and `runner.run_task()` runs it — with the right
 -- cwd, the JAVA_HOME correction runner already applies for old Gradle/Maven, and
--- the quickfix capture from lua/config/problems.lua. A task that fails to compile
+-- the quickfix capture from lua/config/run/problems.lua. A task that fails to compile
 -- therefore leaves a navigable list, same as Run does.
 --
 -- ── Where the task names come from, and why they differ per tool ──
@@ -43,7 +43,7 @@
 
 local M = {}
 
-local runner = require("config.runner")
+local runner = require("config.run.runner")
 
 --- Maven's build lifecycle, plus the four goals worth a key.
 ---
@@ -78,7 +78,7 @@ local MAVEN_TASKS = {
 --- bootRun and bootJar are included unconditionally even though they only exist
 --- in a Spring Boot build: a task Gradle does not have fails in one second with
 --- "Task 'bootJar' not found", which is a cheaper mistake than hiding it behind a
---- second build-file parse that config.runner has already done once.
+--- second build-file parse that config.run.runner has already done once.
 local GRADLE_TASKS = {
   "build",
   "clean",
@@ -132,7 +132,7 @@ end
 
 --- `npm run x`, except for the handful npm exposes directly.
 ---
---- Separate from config.runner's node_cmd, which answers a different question:
+--- Separate from config.run.runner's node_cmd, which answers a different question:
 --- that one is only ever called for a start-the-app script, so it can treat
 --- `start` as the special case it is. Here the script is arbitrary, and `npm test`
 --- and `npm run test` are both valid while `npm lint` is not — the three names npm
@@ -265,7 +265,7 @@ local function discover_gradle(target)
   -- banners, which are the lines most likely to parse as a bare task name.
   --
   -- Through the shell because tool_cmd's wrapper path is already shell-quoted
-  -- (config.runner escapes it for exactly the paths-with-spaces case), so
+  -- (config.run.runner escapes it for exactly the paths-with-spaces case), so
   -- splitting it back into an argv here would undo that.
   vim.system({ vim.o.shell, "-c", cmd .. " tasks --all -q --console=plain" }, {
     cwd = dir,

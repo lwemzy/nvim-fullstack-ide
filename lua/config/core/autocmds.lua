@@ -23,7 +23,7 @@ autocmd("BufReadPost", {
 -- Java: 4-wide hard tabs — matches the formatter jdtls uses (Eclipse's
 -- built-in default: tabulation.char = tab, size 4; ftplugin/java.lua), so what
 -- you type before format-on-save already looks like the result. A project that
--- formats with palantir-java-format (config.project) gets 4 soft spaces
+-- formats with palantir-java-format (config.java.project) gets 4 soft spaces
 -- instead, because that is what Palantir writes.
 autocmd("FileType", {
   group = augroup("java_settings", { clear = true }),
@@ -31,7 +31,7 @@ autocmd("FileType", {
   callback = function(args)
     vim.opt_local.tabstop = 4
     vim.opt_local.shiftwidth = 4
-    vim.opt_local.expandtab = require("config.project").palantir_java_format(args.buf)
+    vim.opt_local.expandtab = require("config.java.project").palantir_java_format(args.buf)
     -- Eclipse's default formatter wraps code at 120 columns
     vim.opt_local.colorcolumn = "120"
   end,
@@ -52,7 +52,7 @@ autocmd("FileType", {
 -- formats them to (oxfmt_house in lua/plugins/editor.lua, and Prettier's own
 -- defaults in any project that brings its own config — both formatters write
 -- spaces unless a project asks for tabs). Without this they inherit the global 4-wide
--- hard tabs from lua/config/options.lua, so every line typed by hand got
+-- hard tabs from lua/config/core/options.lua, so every line typed by hand got
 -- re-indented the moment format-on-save ran, and the colorcolumn sat at the
 -- wrong width. Separate from yaml_spaces above rather than folded into it: the
 -- two share an indent width by coincidence, and only this one has a wrap column.
@@ -79,7 +79,7 @@ autocmd("FileType", {
   end,
 })
 
-local bigfile = require("config.bigfile")
+local bigfile = require("config.core.bigfile")
 
 -- Flag oversized buffers. Two events, because neither alone can see both halves
 -- of the test: at BufReadPre the incoming file is not in the buffer yet, so only
@@ -185,10 +185,10 @@ autocmd("LspAttach", {
 
 -- Track the on-disk identity we last synced with, so auto-save can tell whether
 -- the file changed underneath us. The stamping and the comparison live together
--- in lua/config/autosave.lua so the shape of the stored value has one owner.
+-- in lua/config/core/autosave.lua so the shape of the stored value has one owner.
 autocmd({ "BufReadPost", "BufWritePost" }, {
   group = augroup("auto_save_stamp", { clear = true }),
-  callback = function(ev) require("config.autosave").stamp(ev.buf) end,
+  callback = function(ev) require("config.core.autosave").stamp(ev.buf) end,
 })
 
 -- Save when focus is lost or when switching away from a buffer.
@@ -202,8 +202,8 @@ autocmd({ "BufReadPost", "BufWritePost" }, {
 -- CONCURRENT_MODIFICATION, silently, if you type during the run).
 --
 -- The write itself, including the "changed on disk" guard, lives in
--- lua/config/autosave.lua. It is shared rather than inline because an LSP-aware
--- rename (lua/config/file_ops.lua) has to write the same way, for buffers that
+-- lua/config/core/autosave.lua. It is shared rather than inline because an LSP-aware
+-- rename (lua/config/lsp/file_ops.lua) has to write the same way, for buffers that
 -- are not the current one.
 --
 -- nested = true is load-bearing, not hygiene. Without it this :write fires NO
@@ -222,7 +222,7 @@ autocmd({ "FocusLost", "BufLeave" }, {
   group = augroup("auto_save", { clear = true }),
   nested = true,
   callback = function()
-    require("config.autosave").write(vim.api.nvim_get_current_buf())
+    require("config.core.autosave").write(vim.api.nvim_get_current_buf())
   end,
 })
 
@@ -255,8 +255,8 @@ local function jdtls_for(path)
     -- build file in a sibling directory that merely *starts* with another
     -- project's name reindexed that other project — a multi-second Gradle round
     -- trip, a "refreshing…" toast, and no effect on the file just saved. Same
-    -- idiom as lua/config/project.lua:98 (written inline there too: that is the
-    -- only other place in the config that needs it, and requiring config.project
+    -- idiom as lua/config/java/project.lua:98 (written inline there too: that is the
+    -- only other place in the config that needs it, and requiring config.java.project
     -- from autocmds.lua for one comparison would pull it into startup).
     if root and (path == root or vim.startswith(path, root == "/" and "/" or root .. "/")) then
       -- Longest match wins, so a nested module beats its aggregator.

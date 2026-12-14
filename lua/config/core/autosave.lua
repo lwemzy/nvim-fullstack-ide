@@ -1,7 +1,7 @@
 -- Writing a buffer back to disk without clobbering anyone.
 --
--- Extracted from the auto_save autocmd in lua/config/autocmds.lua, which is
--- still the main caller. The second one is lua/config/file_ops.lua: an LSP-aware
+-- Extracted from the auto_save autocmd in lua/config/core/autocmds.lua, which is
+-- still the main caller. The second one is lua/config/lsp/file_ops.lua: an LSP-aware
 -- rename hands back edits for every file that referenced the renamed one, and
 -- vim.lsp.util.apply_text_edits only puts those in buffers — so somebody has to
 -- write them, under the same staleness guard, for buffers that are not the
@@ -36,7 +36,7 @@ end
 ---Record the on-disk identity we last synced with, so `M.write` can tell
 ---whether the file changed underneath us.
 ---
----Called from the auto_save_stamp augroup in lua/config/autocmds.lua on
+---Called from the auto_save_stamp augroup in lua/config/core/autocmds.lua on
 ---BufReadPost and BufWritePost. It lives here, next to the only consumer of the
 ---value, so the shape of `vim.b.autosave_mtime` is defined in one place.
 ---@param buf integer
@@ -58,7 +58,7 @@ end
 ---so lets them resolve it with an explicit :w.
 ---
 ---`vim.b.autosave_mtime` is stamped on BufReadPost/BufWritePost by the
----auto_save_stamp augroup in lua/config/autocmds.lua.
+---auto_save_stamp augroup in lua/config/core/autocmds.lua.
 ---@param buf integer? defaults to the current buffer
 ---@return boolean written
 function M.write(buf)

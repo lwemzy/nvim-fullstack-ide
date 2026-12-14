@@ -3,7 +3,7 @@
 -- A module rather than a bare `vim.g.autoformat` read at each call site, because
 -- there are three of them — conform's format_after_save (lua/plugins/editor.lua),
 -- eslint's fix-on-save (lua/plugins/lsp.lua) and the toggle keymaps
--- (lua/config/keymaps.lua) — and they have to agree on the precedence rule
+-- (lua/config/core/keymaps.lua) — and they have to agree on the precedence rule
 -- below. Spelling it out in three places is how two of them end up disagreeing
 -- about what an unset buffer variable means.
 --

@@ -1,4 +1,4 @@
--- lua/config/tasks.lua — the "run any build task" picker.
+-- lua/config/run/tasks.lua — the "run any build task" picker.
 --
 -- Two things are worth testing here and the rest follows from them.
 --
@@ -20,14 +20,14 @@
 local H = require("helpers")
 
 local function tasks()
-  package.loaded["config.tasks"] = nil
-  package.loaded["config.runner"] = nil
-  return require("config.tasks")
+  package.loaded["config.run.tasks"] = nil
+  package.loaded["config.run.runner"] = nil
+  return require("config.run.tasks")
 end
 
---- The target config.runner would produce for `dir`, built here rather than
+--- The target config.run.runner would produce for `dir`, built here rather than
 --- detected: this module takes a target as input, and going through detection
---- would make every case below also a test of config.runner.
+--- would make every case below also a test of config.run.runner.
 local function target(dir, tool, label)
   return { id = tool .. ":" .. dir, dir = dir, tool = tool, label = label or "demo", kind = "java" }
 end
@@ -48,7 +48,7 @@ local function labels(items)
   return out
 end
 
-describe("config.tasks", function()
+describe("config.run.tasks", function()
   local T, system
 
   before_each(function()
@@ -62,8 +62,8 @@ describe("config.tasks", function()
   end)
 
   after_each(function()
-    package.loaded["config.tasks"] = nil
-    package.loaded["config.runner"] = nil
+    package.loaded["config.run.tasks"] = nil
+    package.loaded["config.run.runner"] = nil
     H.cleanup()
   end)
 
@@ -334,11 +334,11 @@ describe("config.tasks", function()
       assert.is_true(notes[1].msg:find("build tool", 1, true) ~= nil, notes[1].msg)
     end)
 
-    it("runs the chosen task through config.runner, with the project's directory", function()
+    it("runs the chosen task through config.run.runner, with the project's directory", function()
       local dir = H.fixture("spring-gradle")
       H.quiet_buffer(dir .. "/src/main/java/com/example/demo/DemoApplication.java", "java")
 
-      local runner = require("config.runner")
+      local runner = require("config.run.runner")
       local ran = {}
       local restore_run = runner.run_task
       runner.run_task = function(t, cmd) table.insert(ran, { target = t, cmd = cmd }) end
@@ -361,7 +361,7 @@ describe("config.tasks", function()
       local dir = H.fixture("spring-gradle")
       H.quiet_buffer(dir .. "/src/main/java/com/example/demo/DemoApplication.java", "java")
 
-      local runner = require("config.runner")
+      local runner = require("config.run.runner")
       local ran = false
       local restore_run = runner.run_task
       runner.run_task = function() ran = true end
@@ -379,7 +379,7 @@ describe("config.tasks", function()
       local dir = H.fixture("spring-gradle")
       H.quiet_buffer(dir .. "/src/main/java/com/example/demo/DemoApplication.java", "java")
 
-      local runner = require("config.runner")
+      local runner = require("config.run.runner")
       local got
       local restore_run = runner.run_task
       runner.run_task = function(_, cmd) got = cmd end
@@ -402,7 +402,7 @@ describe("config.tasks", function()
       local dir = H.fixture("spring-gradle")
       H.quiet_buffer(dir .. "/src/main/java/com/example/demo/DemoApplication.java", "java")
 
-      local runner = require("config.runner")
+      local runner = require("config.run.runner")
       local ran = false
       local restore_run = runner.run_task
       runner.run_task = function() ran = true end

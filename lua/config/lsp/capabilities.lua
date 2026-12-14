@@ -38,10 +38,10 @@ function M.make()
   -- Requiring the plugin here is deliberately cheap and does NOT pull nvim-tree
   -- in: its spec (lua/plugins/ui.lua) has no `config`, and default_capabilities
   -- touches only the plugin's own config module. The nvim-tree subscription
-  -- happens later, in lua/config/file_ops.lua, when the explorer loads.
+  -- happens later, in lua/config/lsp/file_ops.lua, when the explorer loads.
   --
   -- No `operations` override anywhere, for the same reason: this runs before
-  -- config.file_ops has set its config, so default_capabilities() falls back to the
+  -- config.lsp.file_ops has set its config, so default_capabilities() falls back to the
   -- plugin's defaults — and an override would advertise one set of operations
   -- while subscribing to another.
   local fileops_ok, fileops = pcall(require, "lsp-file-operations")

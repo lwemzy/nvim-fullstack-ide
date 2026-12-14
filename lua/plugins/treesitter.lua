@@ -4,7 +4,7 @@ return {
     branch = "main",
     build = ":TSUpdate",
     -- BufReadPre, which is deliberately *before* filetype detection: the
-    -- treesitter_highlight autocmd in lua/config/autocmds.lua calls
+    -- treesitter_highlight autocmd in lua/config/core/autocmds.lua calls
     -- vim.treesitter.start on FileType, and that needs this plugin's parser
     -- directory on the runtimepath to find a parser at all. BufReadPre is the
     -- last event that still precedes FileType, so highlighting is never missed
@@ -147,7 +147,7 @@ return {
   {
     "olrtg/nvim-emmet",
     -- VeryLazy preserves the existing precedence: emmet's Alt+E is set in config
-    -- below and deliberately lands after lua/config/keymaps.lua's own Alt+E
+    -- below and deliberately lands after lua/config/core/keymaps.lua's own Alt+E
     -- (diagnostic float), which is what happened when this was a start plugin.
     event = "VeryLazy",
     config = function()

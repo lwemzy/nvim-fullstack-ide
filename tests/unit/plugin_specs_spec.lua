@@ -19,11 +19,11 @@ local read_text = H.read_text
 --- except the tests themselves.
 ---
 --- Globbed rather than enumerated, which is the whole point of this version. It
---- used to be `lua/plugins/*.lua` plus `lua/config/keymaps.lua` — the two places
+--- used to be `lua/plugins/*.lua` plus `lua/config/core/keymaps.lua` — the two places
 --- a Mac binding was expected to land — and a mutation test proved three
 --- keymap-bearing files were invisible to it: `ftplugin/java.lua` (which sets
 --- around thirty buffer-local mappings), `lua/claude_cli.lua` and
---- `lua/config/autocmds.lua`. A ban that only covers the files somebody
+--- `lua/config/core/autocmds.lua`. A ban that only covers the files somebody
 --- remembered to list is not a ban, and the failure is silent on this branch and
 --- loud only on the user's Linux machine.
 ---
@@ -213,9 +213,9 @@ describe("lua/plugins specs", function()
       end
     end)
 
-    it("declares no lhs that lua/config/keymaps.lua already owns", function()
+    it("declares no lhs that lua/config/core/keymaps.lua already owns", function()
       -- The collision that is invisible at runtime and cost a debug session to
-      -- find: init.lua sources config/keymaps.lua, and lazy.setup creates its
+      -- find: init.lua sources config/core/keymaps.lua, and lazy.setup creates its
       -- `keys` stub mappings *afterwards*, so a plugin keys entry with the same
       -- lhs silently replaces the config's own mapping. <M-o> was bound to the
       -- counterpart-file jump here and to neotest's output panel there, and only
@@ -225,7 +225,7 @@ describe("lua/plugins specs", function()
       -- keymaps.lua is read as text rather than sourced: its map() calls run
       -- unconditionally, so the lhs list is right there, and sourcing it would
       -- need every plugin module it closes over.
-      local text = read_text(vim.fn.fnamemodify(S.plugins_dir, ":h") .. "/config/keymaps.lua")
+      local text = read_text(vim.fn.fnamemodify(S.plugins_dir, ":h") .. "/config/core/keymaps.lua")
       local owned = {}
       local function own(modes, lhs)
         for mode in modes:gmatch("%a") do
@@ -245,7 +245,7 @@ describe("lua/plugins specs", function()
       for _, k in ipairs(S.keys()) do
         for _, mode in ipairs(k.modes) do
           assert.is_nil(owned[mode .. " " .. k.lhs],
-            ("%s collides with the same lhs in lua/config/keymaps.lua"):format(describe_key(k)))
+            ("%s collides with the same lhs in lua/config/core/keymaps.lua"):format(describe_key(k)))
         end
       end
     end)
@@ -263,7 +263,7 @@ describe("lua/plugins specs", function()
     it("mentions no Cmd binding anywhere in the config's Lua sources", function()
       -- The keys-entry check above misses every vim.keymap.set call inside a
       -- `config` function (terminal.lua, tools.lua and treesitter.lua all map
-      -- keys that way), all of lua/config/keymaps.lua, and every ftplugin.
+      -- keys that way), all of lua/config/core/keymaps.lua, and every ftplugin.
       local files = keymap_sources()
       -- The glob is the assertion's coverage, so an empty or suspiciously small
       -- list has to fail rather than pass vacuously.

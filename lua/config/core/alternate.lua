@@ -7,7 +7,7 @@
 -- retyping a name the project layout had already determined, which is the kind
 -- of friction that ends with the test not being opened.
 --
--- Grepped before writing this: `config.project` does bounded *upward* search
+-- Grepped before writing this: `config.java.project` does bounded *upward* search
 -- ("which project is this file in?"), which is a different question and cannot
 -- answer this one — the counterpart is a sideways path transform, and src/test
 -- is not an ancestor of src/main. None of the installed plugins cover it either
@@ -287,7 +287,7 @@ end
 --- The created file is an unwritten buffer, not a file touched on disk: the
 --- scaffold is visible and editable before it is committed to, `:q!` abandons it
 --- with nothing left behind, and the auto_create_dir autocmd in
---- lua/config/autocmds.lua makes the directory on the first write — so a test for
+--- lua/config/core/autocmds.lua makes the directory on the first write — so a test for
 --- a package that has no src/test mirror yet needs no mkdir.
 function M.toggle()
   local path = vim.api.nvim_buf_get_name(0)

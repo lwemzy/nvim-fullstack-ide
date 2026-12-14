@@ -32,7 +32,7 @@ local SKIP_LOAD = {
 }
 
 --- Commands a plugin registers, and the plugin that must be loaded first.
---- Chosen from the ones this config actually depends on: lua/config/keymaps.lua
+--- Chosen from the ones this config actually depends on: lua/config/core/keymaps.lua
 --- types NvimTreeToggle/Telescope/Gitsigns/Trouble, the `keys` entries in
 --- lua/plugins/ type TodoTelescope/DiffviewOpen/RenderMarkdown, and
 --- nvim-treesitter's own spec declares `build = ":TSUpdate"`, so a missing
@@ -61,7 +61,7 @@ local PLUGIN_COMMANDS = {
   { cmd = "TSInstall", plugin = "nvim-treesitter" },
 }
 
---- Commands lua/config/keymaps.lua invokes that genuinely do not exist on this
+--- Commands lua/config/core/keymaps.lua invokes that genuinely do not exist on this
 --- Neovim, with the reason. `check` re-verifies the reason still holds, so this
 --- allowlist cannot quietly outlive the situation that justified it.
 --- Currently empty: the only entry was `:LspLog`, which nvim-lspconfig never
@@ -238,11 +238,11 @@ describe("booted config", function()
       end
     end)
 
-    it("resolves every capitalised command lua/config/keymaps.lua types", function()
+    it("resolves every capitalised command lua/config/core/keymaps.lua types", function()
       -- These are the ones a keypress runs verbatim. A mapping to a command
       -- that no longer exists is invisible until it is pressed, and then it is
       -- just "E492: Not an editor command".
-      local text = H.read_text(S.plugins_dir:gsub("/plugins$", "/config/keymaps.lua"))
+      local text = H.read_text(S.plugins_dir:gsub("/plugins$", "/config/core/keymaps.lua"))
       local wanted = {}
       -- Both spellings used in that file: "<cmd>Name<CR>" and ":Name<CR>".
       -- Lowercase names are builtins (:w, :bnext, :nohlsearch) and are not
@@ -261,7 +261,7 @@ describe("booted config", function()
           H.skip((":%s is mapped in keymaps.lua but does not exist — %s"):format(cmd, known.reason))
         else
           assert.is_true(vim.fn.exists(":" .. cmd) >= 1,
-            (":%s is mapped in lua/config/keymaps.lua but no plugin registers it"):format(cmd))
+            (":%s is mapped in lua/config/core/keymaps.lua but no plugin registers it"):format(cmd))
         end
       end
     end)
@@ -313,7 +313,7 @@ describe("booted config", function()
 
     it("uses a rounded border for lazy's own windows", function()
       -- Matches every other float in this config (mason's ui.border, cmp's
-      -- windows, vim.o.winborder in lua/config/options.lua).
+      -- windows, vim.o.winborder in lua/config/core/options.lua).
       assert.equals("rounded", lazy_config.options.ui.border)
     end)
   end)
@@ -373,7 +373,7 @@ describe("booted config", function()
     it("hides whitespace marks in a diff buffer", function()
       assert.is_function(cfg().hooks.diff_buf_read)
       -- Run the hook rather than only asserting it exists. `list` is on
-      -- globally (lua/config/options.lua), so a hook that stopped taking
+      -- globally (lua/config/core/options.lua), so a hook that stopped taking
       -- effect would be invisible except as » and · painted through the diff.
       local buf = vim.api.nvim_create_buf(false, true)
       vim.cmd("split")

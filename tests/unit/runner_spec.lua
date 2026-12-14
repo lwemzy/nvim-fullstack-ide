@@ -1,4 +1,4 @@
--- lua/config/runner.lua — what the Run / Restart / Stop / Debug toolbar decides.
+-- lua/config/run/runner.lua — what the Run / Restart / Stop / Debug toolbar decides.
 --
 -- The subject here is DETECTION and the COMMAND it produces, because that is the
 -- part with a wrong answer available for every project: the old <F3> chose between
@@ -13,7 +13,7 @@
 
 local H = require("helpers")
 
---- Symlink-resolved, because config.project resolves every path it compares (a
+--- Symlink-resolved, because config.java.project resolves every path it compares (a
 --- ceiling and a starting directory that disagree about symlinks never meet) and
 --- the system temp dir is /var -> /private/var on macOS.
 local function real(path)
@@ -21,8 +21,8 @@ local function real(path)
 end
 
 local function runner()
-  package.loaded["config.runner"] = nil
-  return require("config.runner")
+  package.loaded["config.run.runner"] = nil
+  return require("config.run.runner")
 end
 
 --- Detection asked from a file inside `dir`, the way a real editing session does.
@@ -41,9 +41,9 @@ local function target_of(targets, kind)
   assert(false, "no " .. kind .. " target in " .. vim.inspect(vim.tbl_map(function(t) return t.kind end, targets)))
 end
 
-describe("config.runner", function()
+describe("config.run.runner", function()
   after_each(function()
-    package.loaded["config.runner"] = nil
+    package.loaded["config.run.runner"] = nil
     H.cleanup()
   end)
 

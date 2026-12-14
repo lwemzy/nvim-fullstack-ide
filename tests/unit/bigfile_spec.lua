@@ -1,4 +1,4 @@
--- config.bigfile — the size thresholds every per-keystroke cost in this config
+-- config.core.bigfile — the size thresholds every per-keystroke cost in this config
 -- is gated on.
 --
 -- Asserted at the boundaries rather than with comfortably-over values, because
@@ -14,7 +14,7 @@
 
 local H = require("helpers")
 
-local bigfile = require("config.bigfile")
+local bigfile = require("config.core.bigfile")
 
 --- Run queued vim.schedule callbacks and return.
 ---
@@ -27,7 +27,7 @@ local function drain()
   vim.wait(200, function() return done end)
 end
 
-describe("config.bigfile", function()
+describe("config.core.bigfile", function()
   before_each(function() H.disable_autosave() end)
   after_each(function() H.cleanup() end)
 
@@ -172,7 +172,7 @@ describe("config.bigfile", function()
     it("stops treesitter even when the parser starts after limit() returns", function()
       -- Not a hypothetical: Neovim's `filetypeplugin` autocmd group is created
       -- while the runtime is sourced, which is *after* init.lua requires
-      -- config.autocmds — so its lua/markdown/help/query ftplugins run after our
+      -- config.core.autocmds — so its lua/markdown/help/query ftplugins run after our
       -- FileType handler, and an inline stop runs before there is anything to
       -- stop. Measured in a real session: a 20002-line .lua file came out of the
       -- guard with ts_hl=true and 'syntax' empty, i.e. no highlighting of either
@@ -315,7 +315,7 @@ describe("config.bigfile", function()
   end)
 
   describe("limit_lsp", function()
-    -- The client stays attached, deliberately. lua/config/lsp_reap.lua derives
+    -- The client stays attached, deliberately. lua/config/lsp/lsp_reap.lua derives
     -- idleness from client.attached_buffers, so detaching the only buffer of a
     -- jdtls client made the reaper stop the JVM five minutes later — a second
     -- notification about a file still on screen, and a ~30s re-import to get it

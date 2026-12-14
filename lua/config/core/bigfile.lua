@@ -10,7 +10,7 @@
 -- magnitude louder.
 --
 -- This module owns the numbers and the actions only; the autocmds that decide
--- when to apply them are registered in lua/config/autocmds.lua, with the rest.
+-- when to apply them are registered in lua/config/core/autocmds.lua, with the rest.
 
 local M = {}
 
@@ -82,7 +82,7 @@ function M.limit(buf)
   vim.bo[buf].undofile = false
 
   -- Everything below is scheduled, and that is load-bearing rather than tidiness.
-  -- This function is called from autocmds registered in lua/config/autocmds.lua,
+  -- This function is called from autocmds registered in lua/config/core/autocmds.lua,
   -- which init.lua requires *before* lazy.setup — so our FileType callback runs
   -- ahead of every other FileType handler in the session, including Neovim's own
   -- runtime ftplugins (their `filetypeplugin` group is created while the runtime
@@ -169,7 +169,7 @@ end
 ---Detaching the client instead was the obvious move and it is the wrong one.
 ---Three separate things break:
 ---
----  * lua/config/lsp_reap.lua derives idleness from client.attached_buffers, so
+---  * lua/config/lsp/lsp_reap.lua derives idleness from client.attached_buffers, so
 ---    detaching the only Java buffer empties it and the reaper stops the JVM five
 ---    minutes later — a second notification saying "no open buffers" about a file
 ---    still on screen, and a ~30s project import to get it back.

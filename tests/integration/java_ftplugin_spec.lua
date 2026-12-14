@@ -113,11 +113,11 @@ describe("ftplugin/java.lua", function()
       -- ("jdtls requires at least Java 21", mason/packages/jdtls/bin/jdtls.py),
       -- leaving a client that attached and immediately exited — so the visible
       -- symptom was Java completion silently absent, with a one-line startup
-      -- warning as the only clue. Safe to treat as fatal now that config.jdk also
+      -- warning as the only clue. Safe to treat as fatal now that config.java.jdk also
       -- considers bare `java` on PATH, which is the launcher's own fallback: nil
       -- here means nothing on this machine can run jdtls.
-      package.loaded["config.jdk"] = nil
-      local jdk = require("config.jdk")
+      package.loaded["config.java.jdk"] = nil
+      local jdk = require("config.java.jdk")
       -- list(), not server_jdk(): everything else in that module reads through
       -- it, so this is "the machine has no JDK" rather than "one function was
       -- told to say no", and the real selection code still runs.
@@ -215,7 +215,7 @@ describe("ftplugin/java.lua", function()
       assert.is_true(vim.tbl_contains(captured.cmd, "--jvm-arg=-XX:GCTimeRatio=4"))
     end)
     it("pins the launcher to a discovered JDK 21+ when one exists", function()
-      local newest = require("config.jdk").server_jdk(21)
+      local newest = require("config.java.jdk").server_jdk(21)
       local found
       for _, arg in ipairs(captured.cmd) do
         found = found or arg:match("^%-%-java%-executable=(.*)$")
@@ -309,14 +309,14 @@ describe("ftplugin/java.lua", function()
     end)
 
     it("registers every discovered JDK as a runtime", function()
-      local jdk = require("config.jdk")
+      local jdk = require("config.java.jdk")
       assert.same(jdk.runtimes(), captured.settings.java.configuration.runtimes)
     end)
 
     it("hands Gradle the JDK homes as a command-line argument", function()
       local args = captured.settings.java.import.gradle.arguments
       local expected = "-Dorg.gradle.java.installations.paths="
-        .. require("config.jdk").gradle_installation_paths()
+        .. require("config.java.jdk").gradle_installation_paths()
       -- Must be `arguments`, not `jvmArguments`: jvmArguments demonstrably never
       -- reached the Gradle daemon, so a toolchain project imported with no
       -- classpath and completion returned nothing while the server looked fine.

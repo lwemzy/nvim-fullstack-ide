@@ -353,7 +353,7 @@ local function open_panel()
   -- as long as the panel was open, to pick up files Claude wrote. It could not
   -- actually do that: it skipped whenever mode() == "t", which is precisely when
   -- you are sitting in the panel watching Claude work, and every moment it did
-  -- fire was a moment config.autocmds' auto_reload group already covers —
+  -- fire was a moment config.core.autocmds' auto_reload group already covers —
   -- BufEnter, CursorHold at updatetime = 250ms, and TermLeave, which that module's
   -- comment names for this exact case.
   vim.cmd("startinsert")
@@ -547,7 +547,7 @@ end
 --- The text selected right now, read from the live selection rather than the
 --- '< and '> marks.
 ---
---- Those marks were the bug. The visual-mode maps in lua/config/keymaps.lua are
+--- Those marks were the bug. The visual-mode maps in lua/config/core/keymaps.lua are
 --- plain Lua callbacks with no :<C-u> prefix, so they run while visual mode is
 --- STILL ACTIVE — and nvim only writes '< and '> when visual mode ends. Measured
 --- on 0.12.4: getpos("'<") is {0,0,0,0} the first time in a buffer, so the first

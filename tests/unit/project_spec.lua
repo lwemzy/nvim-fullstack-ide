@@ -1,4 +1,4 @@
--- config.project — the bounded upward file search shared by the "does this
+-- config.java.project — the bounded upward file search shared by the "does this
 -- project have X?" checks in lua/plugins/editor.lua (prettier config) and
 -- lua/plugins/java.lua (Spring Boot build files).
 --
@@ -11,7 +11,7 @@
 
 local H = require("helpers")
 
-local project = require("config.project")
+local project = require("config.java.project")
 
 --- Realpath both sides before comparing. macOS's temp dir lives behind the
 --- /var -> /private/var symlink, and nvim stores a buffer's name resolved, so
@@ -42,7 +42,7 @@ local function repo(label, sub)
   return root, bufnr
 end
 
-describe("config.project", function()
+describe("config.java.project", function()
   after_each(function()
     H.cleanup()
   end)
@@ -227,7 +227,7 @@ describe("config.project", function()
 
     it("bounds a buffer whose directory does not exist yet", function()
       -- `:e src/new/thing.ts` in a directory that has not been created (what
-      -- auto_create_dir in config/autocmds.lua exists for) names a path that
+      -- auto_create_dir in config/core/autocmds.lua exists for) names a path that
       -- cannot be symlink-resolved, because it is not on disk. Leaving it
       -- unresolved makes it incomparable with the resolved ceiling, and the bound
       -- silently disappears for exactly those buffers.
@@ -263,7 +263,7 @@ describe("config.project", function()
     end)
 
     describe("searching from a directory instead of a buffer", function()
-      -- config.runner needs this form: "which project am I looking at?" has to be
+      -- config.run.runner needs this form: "which project am I looking at?" has to be
       -- answerable while a buffer with no file name is focused — a terminal, the
       -- Claude panel, the dashboard — where the cwd is the only thing that says
       -- which project the user is in.
@@ -296,7 +296,7 @@ describe("config.project", function()
 
   describe("java_build_files", function()
     it("returns every build file up to the project root, nearest first", function()
-      -- Nearest first is what lets config.runner run Gradle/Maven in the module
+      -- Nearest first is what lets config.run.runner run Gradle/Maven in the module
       -- the open file belongs to; the outer ones still matter because a
       -- multi-module build declares its dependencies in the parent.
       local root = H.tmpdir("java-modules")
@@ -319,7 +319,7 @@ describe("config.project", function()
 
   describe("declares_spring_boot", function()
     -- Shared by lua/plugins/java.lua (start the Spring Boot Language Server?) and
-    -- config.runner (offer bootRun, or a plain main class?). The two disagreeing
+    -- config.run.runner (offer bootRun, or a plain main class?). The two disagreeing
     -- would mean a project whose properties complete but whose Run button runs the
     -- wrong thing, which is why there is one implementation.
     local function project_with(files)

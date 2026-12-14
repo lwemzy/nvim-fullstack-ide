@@ -235,7 +235,7 @@ describe("claude_cli", function()
   --- module reads the live selection (getpos("v") / getpos(".")), which only
   --- exists while visual mode is actually active, and for a Lua callback that
   --- means being reached by real keys through a real mapping, exactly the way
-  --- lua/config/keymaps.lua reaches it.
+  --- lua/config/core/keymaps.lua reaches it.
   local function visually(keys, fn)
     vim.keymap.set("x", RUN_KEY, fn)
     vim.api.nvim_feedkeys(
@@ -760,7 +760,7 @@ describe("claude_cli", function()
 
   describe("visual selection", function()
     it("sends the selection on the very first visual command", function()
-      -- The bug this pins: the maps in lua/config/keymaps.lua are plain Lua
+      -- The bug this pins: the maps in lua/config/core/keymaps.lua are plain Lua
       -- callbacks with no :<C-u> prefix, so they run while visual mode is STILL
       -- ACTIVE — and nvim only writes '< / '> when visual mode ends. getpos("'<")
       -- was {0,0,0,0} here, so the first visual AI command of every session
@@ -1034,7 +1034,7 @@ describe("claude_cli", function()
       -- There used to be a 2s repeating checktime timer, live for as long as the
       -- panel was, to pick up files Claude wrote. It could not do that: it
       -- returned early whenever mode() == "t", which is exactly when you are
-      -- watching Claude work. Every moment it *did* fire, config.autocmds'
+      -- watching Claude work. Every moment it *did* fire, config.core.autocmds'
       -- auto_reload group already covered — CursorHold at updatetime = 250ms,
       -- BufEnter, and TermLeave, which that module names for this case.
       local timers = H.spy(vim.uv, "new_timer")

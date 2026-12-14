@@ -31,7 +31,7 @@
 
 local M = {}
 
-local project = require("config.project")
+local project = require("config.java.project")
 
 -- The JDWP port for the Spring debug launches below, and the port the attach
 -- prompt defaults to. 5005 rather than a random free port: it is what every
@@ -184,7 +184,7 @@ end
 --- The base invocation for `tool` in `dir`: the project's own wrapper when there
 --- is one, otherwise whatever is on PATH.
 ---
---- Shared with the task picker (lua/config/tasks.lua) through M.tool_cmd below,
+--- Shared with the task picker (lua/config/run/tasks.lua) through M.tool_cmd below,
 --- which is why it is a function rather than the two inline
 --- `wrapper(dir, "mvnw") or "mvn"` expressions it replaces. A picker that ran
 --- `gradle test` while the Run button ran `./gradlew bootRun` would use a
@@ -653,7 +653,7 @@ end
 --- which resolves its own runtime. Anything npm-shaped is left alone entirely.
 local function build_env(target)
   if target.tool ~= "gradle" and target.tool ~= "maven" then return nil end
-  local jdk = require("config.jdk")
+  local jdk = require("config.java.jdk")
   local current = jdk.env_major()
   if current and current >= MIN_BUILD_JDK then return nil end
   -- The same JDK the language servers are launched on: newest LTS that qualifies.
@@ -664,7 +664,7 @@ end
 
 --- Run `cmd` in `target`'s directory, with its JDK, and parse what it prints.
 ---
---- On exit the terminal's output goes through lua/config/problems.lua into the
+--- On exit the terminal's output goes through lua/config/run/problems.lua into the
 --- quickfix list, so a failed compile is navigable instead of merely on screen.
 --- Scheduled rather than immediate: on_exit runs inside the job callback, before
 --- TermClose has been processed, so the read happens once toggleterm and libvterm
@@ -681,7 +681,7 @@ local function build_terminal(target, cmd)
     on_exit = function()
       vim.schedule(function()
         pcall(function()
-          require("config.problems").capture(term and term.bufnr, target, { title = target.label })
+          require("config.run.problems").capture(term and term.bufnr, target, { title = target.label })
         end)
       end)
     end,
@@ -699,7 +699,7 @@ local function start_terminal(target, cmd, mode)
 end
 
 --- The base invocation for `target`'s build tool, wrapper-aware, or nil when the
---- target has no build tool. For lua/config/tasks.lua.
+--- target has no build tool. For lua/config/run/tasks.lua.
 function M.tool_cmd(target)
   if not (target and target.dir and target.tool) then return nil end
   return tool_cmd(target.dir, target.tool)
@@ -722,7 +722,7 @@ end
 
 --- Does `cmd` START the application rather than build it?
 ---
---- The picker in lua/config/tasks.lua lists `bootRun` in every Gradle build and
+--- The picker in lua/config/run/tasks.lua lists `bootRun` in every Gradle build and
 --- `spring-boot:run` in every Maven one, plus whatever scripts the project's
 --- package.json declares — so the tasks it offers include long-lived processes,
 --- not only build steps. Those all went through M.run_task, which registers
@@ -1090,7 +1090,7 @@ function M.setup()
     end,
   })
 
-  -- Same reasoning as the per-buffer state in config/autocmds.lua and
+  -- Same reasoning as the per-buffer state in config/core/autocmds.lua and
   -- lua/plugins/lsp.lua: an entry keyed by bufnr outlives the buffer, and a long
   -- session opens a lot of them.
   vim.api.nvim_create_autocmd({ "BufWipeout", "BufDelete" }, {
@@ -1126,11 +1126,11 @@ function M.setup()
     })
   end
 
-  -- Registered here rather than in config.tasks so the module itself stays
+  -- Registered here rather than in config.run.tasks so the module itself stays
   -- unloaded until the picker is actually opened — the Gradle task cache and the
   -- lists it holds are not worth parsing in a session that never builds anything.
   vim.api.nvim_create_user_command("RunTask", function()
-    require("config.tasks").pick()
+    require("config.run.tasks").pick()
   end, { desc = "Runner: pick a build task (test, lint, clean, …)" })
 end
 

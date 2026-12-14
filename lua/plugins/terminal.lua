@@ -39,7 +39,7 @@ return {
             -- nothing on screen to say so — and a directory name containing `;`
             -- executed whatever followed it. shellescape is what the rest of
             -- this config already uses for shell words (see
-            -- lua/config/runner.lua and lua/config/tasks.lua).
+            -- lua/config/run/runner.lua and lua/config/run/tasks.lua).
             --
             -- The early-out that change_dir does is reproduced too, so repeated
             -- toggles in one directory still send nothing: without it every
@@ -97,17 +97,17 @@ return {
       -- because each run is a distinct one-shot process — so their lifetime is
       -- ours to manage. That registry, and the reaping rule that stops it leaking
       -- ~21MB of orphaned terminal scrollback per run, now live in
-      -- lua/config/runner.lua: the toolbar's Run button and these two keys start
+      -- lua/config/run/runner.lua: the toolbar's Run button and these two keys start
       -- the same kind of process and have to be reaped by the same rule, and only
       -- one of them can own the list.
       --
       -- <F3> used to decide between mvnw and gradlew with
       -- vim.fn.filereadable("mvnw") — relative to the CWD, so opening nvim from
       -- anywhere but the project root ran the wrong wrapper or said "No mvnw or
-      -- gradlew found" with the project plainly open. config.runner resolves the
+      -- gradlew found" with the project plainly open. config.run.runner resolves the
       -- project from the *buffer* instead, and answers for Angular and plain-Java
       -- projects too.
-      local runner = require("config.runner")
+      local runner = require("config.run.runner")
 
       vim.keymap.set("n", "<F3>", function() runner.run() end, {
         desc = "Run project (Spring / Java / Angular)",

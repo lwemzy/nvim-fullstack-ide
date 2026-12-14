@@ -6,7 +6,7 @@ return {
   {
     "nvim-lualine/lualine.nvim",
     -- VeryLazy, not a start plugin: lualine only draws a line that is already
-    -- there (laststatus = 3 is set in lua/config/options.lua), so deferring it
+    -- there (laststatus = 3 is set in lua/config/core/options.lua), so deferring it
     -- past startup costs a default-looking statusline for the first few ms and
     -- nothing else. The Run/Stop toolbar it hosts arrives with it.
     event = "VeryLazy",
@@ -23,7 +23,7 @@ return {
           lualine_a = { "mode" },
           lualine_b = { "branch", "diff", "diagnostics" },
           lualine_c = { { "filename", path = 1 } },
-          -- The Run / Restart / Stop / Debug toolbar (lua/config/runner.lua).
+          -- The Run / Restart / Stop / Debug toolbar (lua/config/run/runner.lua).
           -- Here rather than in a bar of its own: laststatus = 3 +
           -- globalstatus already make this line a single persistent one for the
           -- whole editor, and mouse = "a" makes lualine's per-component on_click
@@ -33,7 +33,7 @@ return {
           -- the file path, and a button that slides sideways when you switch
           -- files is a button that gets misclicked.
           lualine_x = vim.list_extend(
-            require("config.runner").components(),
+            require("config.run.runner").components(),
             { "encoding", "fileformat", "filetype" }
           ),
           lualine_y = { "progress" },
@@ -91,16 +91,16 @@ return {
   --
   -- lazy = true with no trigger, and deliberately NO config: loading this plugin
   -- then sources only its plugin/ dir (the :LFO command) and subscribes to
-  -- nothing, which is what lets lua/config/capabilities.lua require it at
+  -- nothing, which is what lets lua/config/lsp/capabilities.lua require it at
   -- startup — for default_capabilities() — without dragging nvim-tree along and
   -- undoing its cmd-only trigger below. The nvim-tree side is set up from
-  -- lua/config/file_ops.lua, called at the end of nvim-tree's config.
+  -- lua/config/lsp/file_ops.lua, called at the end of nvim-tree's config.
   { "antosha417/nvim-lsp-file-operations", lazy = true },
 
   -- File explorer
   {
     "nvim-tree/nvim-tree.lua",
-    -- On its commands: lua/config/keymaps.lua reaches the tree by typing
+    -- On its commands: lua/config/core/keymaps.lua reaches the tree by typing
     -- :NvimTreeToggle / :NvimTreeFindFile (Ctrl+e / Ctrl+Shift+e), so lazy's cmd
     -- handler is the exact trigger. update_focused_file's auto-reveal only has
     -- anything to reveal once the tree is open, so nothing is lost by waiting.
@@ -162,8 +162,8 @@ return {
 
       -- After setup(), not before: this subscribes through nvim-tree's event
       -- api, and the handler order it establishes matters. See
-      -- lua/config/file_ops.lua.
-      require("config.file_ops").setup()
+      -- lua/config/lsp/file_ops.lua.
+      require("config.lsp.file_ops").setup()
     end,
   },
 
@@ -172,7 +172,7 @@ return {
     "nvim-telescope/telescope.nvim",
     -- The single most expensive start plugin here (~30ms of requires), and
     -- nothing needs it until a finder is opened. Every entry point is one of
-    -- these two: lua/config/keymaps.lua types :Telescope for find_files /
+    -- these two: lua/config/core/keymaps.lua types :Telescope for find_files /
     -- buffers / oldfiles / notify, and calls require("telescope.builtin") for
     -- live_grep — which lazy's module loader also treats as a load trigger.
     cmd = "Telescope",

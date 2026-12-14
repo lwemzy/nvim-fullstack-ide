@@ -24,7 +24,7 @@ end
 -- wrapper scripts, and `settings.gradle` is what declares a Gradle
 -- multi-project build in the first place. Same set nvim-jdtls itself defaults to
 -- ({ ".git", "gradlew", "mvnw" }), plus settings.gradle. The rule matches the one
--- lua/config/project.lua:69-72 states for this repo: "The VCS root rather than
+-- lua/config/java/project.lua:69-72 states for this repo: "The VCS root rather than
 -- the nearest package.json / pom.xml: in a monorepo or a multi-module Maven
 -- build those stop at the package".
 local root_dir = require("jdtls.setup").find_root({
@@ -61,7 +61,7 @@ local workspace_dir = vim.fn.stdpath("data")
 -- jdtls is the one client that does NOT go through vim.lsp.config("*"), and
 -- workspace.fileOperations.willRename — which is what lets a package move in the
 -- explorer rewrite imports — is only offered by jdtls if the client asks for it.
-local capabilities = require("config.capabilities").make()
+local capabilities = require("config.lsp.capabilities").make()
 
 -- ── JDK 21+ discovery ───────────────────────────────────────────────────────
 -- jdtls 1.60 hard-refuses to launch on anything below Java 21 ("jdtls requires
@@ -76,13 +76,13 @@ local capabilities = require("config.capabilities").make()
 -- one is marked default.
 --
 -- server_jdk, not "the newest JDK installed": the host JVM is picked as the
--- newest *LTS* that qualifies (see config.jdk), because that is what the Eclipse
+-- newest *LTS* that qualifies (see config.java.jdk), because that is what the Eclipse
 -- stack is tested against — while the runtimes below still expose every JDK, so
 -- capping the host does not cap what a project can target.
-local jdk = require("config.jdk")
+local jdk = require("config.java.jdk")
 local launcher_jdk = jdk.server_jdk(21)
 
--- Bail rather than start. config.jdk now includes whatever bare `java` resolves
+-- Bail rather than start. config.java.jdk now includes whatever bare `java` resolves
 -- to on PATH, which is the launcher's own fallback, so nil here means nothing on
 -- this machine can run jdtls at all — and starting it anyway produced the worst
 -- possible symptom: the launcher aborts with "jdtls requires at least Java 21"
@@ -151,7 +151,7 @@ end
 -- directory that actually carries gradle/wrapper/. find_upward stays bounded by
 -- the project ceiling, so this cannot pick up a wrapper from outside the repo.
 local function gradle_wrapper_version(dir)
-  local project = require("config.project")
+  local project = require("config.java.project")
   -- The fallback markers bound the walk for a project with no VCS root, which
   -- would otherwise have no ceiling at all outside $HOME.
   local props = project.find_upward(dir, "gradle/wrapper/gradle-wrapper.properties", {
@@ -354,7 +354,7 @@ local config = {
       -- extension ships. No `settings.url` on purpose: a project that keeps its
       -- own Eclipse formatter settings (.settings/org.eclipse.jdt.core.prefs)
       -- still gets them, and a spring-javaformat project is formatted by
-      -- config.spring_javaformat instead (lua/plugins/editor.lua).
+      -- config.java.spring_javaformat instead (lua/plugins/editor.lua).
       format = { enabled = true },
       signatureHelp = { enabled = true },
       -- The provider id registered in org.eclipse.jdt.ls.core's plugin.xml is
@@ -384,9 +384,9 @@ local config = {
       -- Neovim sends it on BufWritePre (measured: ~45ms). Off for a
       -- spring-javaformat project: its formatter runs after the write and
       -- orders imports its own way, so the two would rewrite each other on
-      -- every save — the same loop lua/config/format.lua guards eslint against.
+      -- every save — the same loop lua/config/lsp/format.lua guards eslint against.
       saveActions = {
-        organizeImports = require("config.project").spring_javaformat(root_dir) == nil,
+        organizeImports = require("config.java.project").spring_javaformat(root_dir) == nil,
       },
       sources = {
         organizeImports = {
@@ -445,9 +445,9 @@ local config = {
     -- terminal emulators — the same reason <C-S-t> was rejected for <M-o>.
     --
     -- The kind strings and the client-side handler the accessors action needs
-    -- live in lua/config/java_source.lua; see its header for why that handler has
+    -- live in lua/config/java/java_source.lua; see its header for why that handler has
     -- to exist at all.
-    local java_source = require("config.java_source")
+    local java_source = require("config.java.java_source")
     java_source.setup()
     local generate = function(keys, kind, desc)
       map(keys, java_source.generate(java_source.KINDS[kind]), "Java: " .. desc)
@@ -475,12 +475,12 @@ local config = {
     map("<leader>dr", function() require("dap").repl.toggle() end,       "Debug: Toggle REPL")
 
     -- Run without attaching the debugger (plain `java -cp ...` launch via jdtls).
-    -- The implementation is config.runner.main_class, which is also what the
+    -- The implementation is config.run.runner.main_class, which is also what the
     -- toolbar's Run button uses for a project with no build-tool entry point — one
     -- copy, so the button and the key cannot come to disagree about which main
     -- class runs or how its output is shown.
     map("<leader>dR", function()
-      require("config.runner").main_class("run")
+      require("config.run.runner").main_class("run")
     end, "Run without debugging")
 
     -- No format-on-save autocmd here. conform.nvim already formats every
@@ -752,8 +752,8 @@ vim.api.nvim_buf_create_user_command(0, "JdtlsClean", function()
   -- name has a client for this root_dir.
   --
   -- Which servers count as this project's (exact root for jdtls, nesting for
-  -- spring-boot) is config.lsp_reap's call, next to the list of servers it reaps.
-  local clients = require("config.lsp_reap").project_clients(root_dir)
+  -- spring-boot) is config.lsp.lsp_reap's call, next to the list of servers it reaps.
+  local clients = require("config.lsp.lsp_reap").project_clients(root_dir)
   if #clients == 0 then
     wipe_and_restart()
     return

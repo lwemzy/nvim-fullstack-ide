@@ -1,4 +1,4 @@
--- lua/config/file_ops.lua — LSP-aware renames from the file explorer.
+-- lua/config/lsp/file_ops.lua — LSP-aware renames from the file explorer.
 --
 -- Integration tier because the subject is an interaction between three things
 -- that each have their own ordering rules: nvim-tree's rename action (which
@@ -28,7 +28,7 @@ local JAVA_FILTERS = {
   { pattern = { glob = "**", matches = "folder" } },
 }
 
-describe("config.file_ops", function()
+describe("config.lsp.file_ops", function()
   local dir, srv
 
   --- A loaded buffer for `path` that was never entered — the shape
@@ -95,7 +95,7 @@ describe("config.file_ops", function()
     -- be able to write anything too — otherwise a pass could come from either.
     H.disable_autosave()
     -- Loads nvim-tree (cmd-triggered, so not loaded at startup) and with it the
-    -- tail of its config, which is what calls config.file_ops.setup().
+    -- tail of its config, which is what calls config.lsp.file_ops.setup().
     H.load_plugin("nvim-tree.lua")
     dir = H.tmpdir("file-ops")
   end)
@@ -103,7 +103,7 @@ describe("config.file_ops", function()
   after_each(H.cleanup)
 
   it("loads nvim-lsp-file-operations with nvim-tree, not at startup", function()
-    -- The capability require in config.capabilities must not have been a load
+    -- The capability require in config.lsp.capabilities must not have been a load
     -- trigger: that would drag nvim-tree in at client-start time and undo its
     -- cmd-only trigger, which is ~30ms of startup.
     local plugin = require("lazy.core.config").plugins["nvim-lsp-file-operations"]
@@ -114,7 +114,7 @@ describe("config.file_ops", function()
   it("asks exactly once per rename, however often the explorer has been opened", function()
     -- The pinned plugin subscribes on every `FileType NvimTree`, so each time
     -- the explorer was drawn one more handler joined: four opens, four
-    -- synchronous requests and the edit applied four times over. config.file_ops
+    -- synchronous requests and the edit applied four times over. config.lsp.file_ops
     -- owns the subscription now; this is what holds it to once.
     local moved = H.write(dir .. "/Moved.java", { "package old;" })
     local user = H.write(dir .. "/User.java", { "import old.Moved;" })
@@ -243,11 +243,11 @@ describe("config.file_ops", function()
   end)
 
   it("advertises the capability on every server this config starts", function()
-    -- config.capabilities.make() is shared by lua/plugins/lsp.lua and
+    -- config.lsp.capabilities.make() is shared by lua/plugins/lsp.lua and
     -- ftplugin/java.lua, and jdtls — the one server this feature is for — is
     -- reached only by the second. Asserting the real plugin's table rather
     -- than a stand-in, because its shape is what the server negotiates against.
-    local caps = require("config.capabilities").make()
+    local caps = require("config.lsp.capabilities").make()
     assert.is_true(caps.workspace.fileOperations.willRename)
     assert.is_true(caps.workspace.fileOperations.didRename)
     -- Still the completion capabilities that were here first.

@@ -1,8 +1,8 @@
--- config.keymaps — the global mapping table.
+-- config.core.keymaps — the global mapping table.
 --
 -- The centre of this file is one table listing every mapping the config defines
 -- and one test that walks it. That table is cross-checked against the *text* of
--- lua/config/keymaps.lua in both directions, so it cannot rot: adding a mapping
+-- lua/config/core/keymaps.lua in both directions, so it cannot rot: adding a mapping
 -- to the config without adding it here fails, and deleting one from the config
 -- fails too. Without that, a table-driven test slowly becomes a list of the
 -- mappings that happened to exist when it was written.
@@ -14,13 +14,13 @@
 
 local H = require("helpers")
 
-local keymaps_path = _G.NVIM_IDE_TEST.config_dir .. "/lua/config/keymaps.lua"
+local keymaps_path = _G.NVIM_IDE_TEST.config_dir .. "/lua/config/core/keymaps.lua"
 
--- config.keymaps is a script whose whole effect is its vim.keymap.set calls, so
+-- config.core.keymaps is a script whose whole effect is its vim.keymap.set calls, so
 -- the require cache has to be dropped for a spec to observe a real execution.
 local function load_keymaps()
-  package.loaded["config.keymaps"] = nil
-  require("config.keymaps")
+  package.loaded["config.core.keymaps"] = nil
+  require("config.core.keymaps")
 end
 
 --- Every (mode, lhs) pair the file's `map(...)` calls define, read from the
@@ -53,7 +53,7 @@ local function key(mode, lhs)
   return mode .. " " .. lhs
 end
 
--- Every mapping in lua/config/keymaps.lua, in file order.
+-- Every mapping in lua/config/core/keymaps.lua, in file order.
 --
 -- Third field is a substring the mapping's `desc` must contain, or `false` for
 -- the mappings the config deliberately leaves undescribed. `false` is spelled
@@ -113,7 +113,7 @@ local MAPPINGS = {
   { "n", "<leader>uf", "Toggle format on save" },
   -- The other half of save-time rewriting: eslint --fix runs on BufWritePre and
   -- prettier on BufWritePost, so they can churn the same character on every
-  -- save. See lua/config/format.lua's M.lint_fix_enabled.
+  -- save. See lua/config/lsp/format.lua's M.lint_fix_enabled.
   { "n", "<leader>ul", "Toggle eslint fix on save" },
 
   -- LSP actions.
@@ -216,13 +216,13 @@ local MAPPINGS = {
   { "n", "<C-S-l>", "Open Neovim log" },
 }
 
-describe("config.keymaps", function()
+describe("config.core.keymaps", function()
   before_each(function()
     load_keymaps()
   end)
 
   after_each(function()
-    package.loaded["config.keymaps"] = nil
+    package.loaded["config.core.keymaps"] = nil
     H.cleanup()
   end)
 

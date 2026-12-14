@@ -4,7 +4,7 @@
 --
 --     /abs/path/Foo.java:12: error: ';' expected
 --
--- into the terminal lua/config/runner.lua opened, and that was the whole
+-- into the terminal lua/config/run/runner.lua opened, and that was the whole
 -- interaction. The error is on screen and unreachable — no jump, no :cnext, no
 -- list. Grepped before writing this: there was no `errorformat`, `setqflist` or
 -- `copen` anywhere in this config, so the quickfix list went unused by every
@@ -101,7 +101,7 @@ local EXTRA_TSC = {
 --- in M.parse, and vim pushes it onto the stack.
 ---
 --- An alternative considered and rejected: chdir to the build directory around
---- the parse. It fires DirChanged, which lua/config/runner.lua listens to in
+--- the parse. It fires DirChanged, which lua/config/run/runner.lua listens to in
 --- order to drop its detection cache — a build finishing would invalidate the
 --- toolbar for no reason.
 local DIR_ENTRY = [[%DEntering\ directory\ '%f']]
@@ -203,8 +203,8 @@ end
 --- keeping the *first* occurrence is what makes that cheap, since the task-output
 --- copy is the one with the untouched column.
 ---
---- The three other dedupes in this config (config/tasks.lua's task names,
---- config/jdk.lua's version majors) are all `seen[string]` over a scalar and have
+--- The three other dedupes in this config (config/run/tasks.lua's task names,
+--- config/java/jdk.lua's version majors) are all `seen[string]` over a scalar and have
 --- no helper between them, so there was nothing to reuse for a composite key.
 function M.parse(lines, opts)
   opts = opts or {}

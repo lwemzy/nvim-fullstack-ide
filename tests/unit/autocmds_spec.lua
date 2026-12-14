@@ -1,4 +1,4 @@
--- config.autocmds — the always-on editor behaviour layer.
+-- config.core.autocmds — the always-on editor behaviour layer.
 --
 -- Everything here is asserted against the *observable* effect of the callback
 -- (a file on disk, a buffer-local mapping, an ex-command that ran) rather than
@@ -21,8 +21,8 @@ local fake_lsp = require("helpers.fake_lsp")
 local function load_autocmds()
   -- The module returns nothing, so require() caches `true` and a second
   -- require is a no-op — the cache has to be dropped to re-run the file.
-  package.loaded["config.autocmds"] = nil
-  require("config.autocmds")
+  package.loaded["config.core.autocmds"] = nil
+  require("config.core.autocmds")
 end
 
 -- group -> event -> how many autocmds that group registers for that event.
@@ -58,7 +58,7 @@ end
 
 local ex_commands, ran = H.capture_ex, H.ran_ex
 
-describe("config.autocmds", function()
+describe("config.core.autocmds", function()
   after_each(function() H.cleanup() end)
 
   describe("registration", function()
@@ -268,7 +268,7 @@ describe("config.autocmds", function()
         H.stub(vim.wo, "colorcolumn", vim.wo.colorcolumn)
         vim.bo[buf].filetype = ft
 
-        -- expandtab is the load-bearing one: lua/config/options.lua sets
+        -- expandtab is the load-bearing one: lua/config/core/options.lua sets
         -- expandtab = false globally for Java's sake, and prettier emits spaces.
         -- Without the override, typing and formatting disagree on every line.
         assert.is_true(vim.bo[buf].expandtab)
@@ -366,7 +366,7 @@ describe("config.autocmds", function()
     before_each(function()
       load_autocmds()
       H.disable_autosave()
-      bigfile = require("config.bigfile")
+      bigfile = require("config.core.bigfile")
     end)
 
     it("marks an over-limit buffer and turns off the per-edit decoration", function()
@@ -459,7 +459,7 @@ describe("config.autocmds", function()
     before_each(function()
       load_autocmds()
       H.disable_autosave()
-      bigfile = require("config.bigfile")
+      bigfile = require("config.core.bigfile")
     end)
 
     --- A real fake server attached to a normal buffer of `n` lines.
@@ -505,7 +505,7 @@ describe("config.autocmds", function()
 
     it("keeps the client attached even past the LSP limit, and says what is off", function()
       -- The design this pins, and the reason it changed: an earlier version
-      -- detached the client from the buffer. lua/config/lsp_reap.lua derives
+      -- detached the client from the buffer. lua/config/lsp/lsp_reap.lua derives
       -- idleness from client.attached_buffers, so detaching the only Java buffer
       -- emptied it and the reaper stopped the JVM five minutes later — with a
       -- "no open buffers" toast about a file that was still on screen, and a
@@ -576,7 +576,7 @@ describe("config.autocmds", function()
       vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "edited" })
       -- Backdating the stamp is equivalent to the file having been rewritten
       -- since it was read, without waiting on the filesystem clock.
-      local stamp = require("config.autosave").stat(path)
+      local stamp = require("config.core.autosave").stat(path)
       stamp.sec = stamp.sec - 10
       vim.b[buf].autosave_mtime = stamp
 
@@ -607,7 +607,7 @@ describe("config.autocmds", function()
       -- Same wall-clock second as the stamp, different content.
       local stamp = vim.b[buf].autosave_mtime
       vim.fn.writefile({ "theirs from elsewhere" }, path)
-      local now = require("config.autosave").stat(path)
+      local now = require("config.core.autosave").stat(path)
       assert.equals(stamp.sec, now.sec, "fixture needs the rewrite inside one second")
 
       local notes = H.capture_notifications(function() H.scratch() end)
@@ -668,14 +668,14 @@ describe("config.autocmds", function()
       assert.same({}, notes)
       -- And auto_save_stamp's BufWritePost replaced it with a real stamp, so the
       -- guard is live again from here on rather than permanently bypassed.
-      assert.same(require("config.autosave").stat(path), vim.b[buf].autosave_mtime)
+      assert.same(require("config.core.autosave").stat(path), vim.b[buf].autosave_mtime)
     end)
 
     it("re-stamps after a write, so the next auto-save is not blocked", function()
       local buf = H.edit(path)
       vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "first" })
       vim.cmd("silent write") -- BufWritePost re-stamps
-      assert.same(require("config.autosave").stat(path), vim.b[buf].autosave_mtime)
+      assert.same(require("config.core.autosave").stat(path), vim.b[buf].autosave_mtime)
       vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "second" })
       H.scratch()
       -- Without the BufWritePost half of auto_save_stamp the stamp would

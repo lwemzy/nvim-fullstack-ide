@@ -22,7 +22,7 @@ package.path = table.concat({
   package.path,
 }, ";")
 
--- init.lua sets these before requiring config.keymaps, and <leader> is baked
+-- init.lua sets these before requiring config.core.keymaps, and <leader> is baked
 -- into a mapping's lhs at definition time — so a spec that asserts on
 -- "<leader>d" would look at "\\d" without this.
 vim.g.mapleader = " "

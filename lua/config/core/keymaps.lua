@@ -136,7 +136,7 @@ map("n", "<M-F>", format_buffer, { desc = "Format file (VS Code Shift+Alt+F)" })
 -- Under the existing leader+u "ui toggles" group (see plugins/ui.lua's which-key
 -- spec), alongside leader+uh for inlay hints, rather than another Alt chord.
 map("n", "<leader>uf", function()
-  require("config.format").toggle()
+  require("config.lsp.format").toggle()
 end, { desc = "Toggle format on save" })
 -- The other half of save-time rewriting, for JS/TS only: eslint --fix runs on
 -- BufWritePre and prettier on BufWritePost, so prettier wins wherever they
@@ -144,7 +144,7 @@ end, { desc = "Toggle format on save" })
 -- off the lint autofix (import sorting, unused vars) and keeps formatting;
 -- leader+uf still turns off both.
 map("n", "<leader>ul", function()
-  require("config.format").toggle_lint_fix()
+  require("config.lsp.format").toggle_lint_fix()
 end, { desc = "Toggle eslint fix on save" })
 
 -- ── LSP actions ───────────────────────────────────────────────────────────
@@ -175,7 +175,7 @@ map("n", "<M-x>", "<cmd>Trouble diagnostics toggle<CR>",{ desc = "Diagnostics li
 map("n", "<C-S-m>", "<cmd>Trouble diagnostics toggle<CR>", { desc = "Problems panel" })
 -- Build problems, which are a different list from diagnostics above and arrive
 -- from a different place: diagnostics come from the language server's view of the
--- open file, this is what the *build* said (lua/config/problems.lua parses the
+-- open file, this is what the *build* said (lua/config/run/problems.lua parses the
 -- run terminal's output into quickfix on exit). The two disagree often enough to
 -- matter — jdtls compiles with its own classpath, so an annotation processor or a
 -- Gradle sourceSet it does not model produces errors that only the build sees.
@@ -194,7 +194,7 @@ map("n", "<M-q>", "<cmd>Trouble qflist toggle<CR>",     { desc = "Build problems
 -- NOTE: Java ftplugin overrides F9/F10/F11 with test shortcuts (buffer-local)
 
 -- ── Run / Debug the project (leader+r) ─────────────────────────────────────
--- The keyboard half of the toolbar in the statusline (lua/config/runner.lua,
+-- The keyboard half of the toolbar in the statusline (lua/config/run/runner.lua,
 -- spliced into lualine in plugins/ui.lua); :Run / :RunStop / … do the same. The
 -- runner picks the target from the current buffer, so these work the same in a
 -- Spring, plain-Java, Angular or node project — and in a monorepo containing
@@ -205,7 +205,7 @@ map("n", "<M-q>", "<cmd>Trouble qflist toggle<CR>",     { desc = "Build problems
 -- emulator before Neovim sees it — the same reason leader+/ is the grep key.
 -- No conflict with <leader>rn (lsp rename): that is buffer-local to an attached
 -- LSP client, and which-key shows both.
-local run = function(action) return function() require("config.runner").dispatch(action) end end
+local run = function(action) return function() require("config.run.runner").dispatch(action) end end
 map("n", "<leader>rr", run("run"),     { desc = "Run project" })
 map("n", "<leader>rR", run("restart"), { desc = "Restart project" })
 map("n", "<leader>rs", run("stop"),    { desc = "Stop project" })
@@ -213,13 +213,13 @@ map("n", "<leader>rd", run("debug"),   { desc = "Debug project (attaches automat
 map("n", "<leader>ra", run("attach"),  { desc = "Attach debugger to a running process" })
 -- Everything the project can build that is not "start the app": test, lint,
 -- clean, dependency:tree, any npm script. Same group because it is the same
--- detection — lua/config/tasks.lua is a picker over config.runner's target, not a
+-- detection — lua/config/run/tasks.lua is a picker over config.run.runner's target, not a
 -- second guess at which project this is.
-map("n", "<leader>rt", function() require("config.tasks").pick() end,
+map("n", "<leader>rt", function() require("config.run.tasks").pick() end,
   { desc = "Run a build task (test, lint, clean, …)" })
 
 -- ── Counterpart file (class ↔ test, component ↔ template) ─────────────────
--- lua/config/alternate.lua works out the path from the project layout; this is
+-- lua/config/core/alternate.lua works out the path from the project layout; this is
 -- just the trigger, and it requires the module lazily so nothing is parsed at
 -- startup for a key that may not be pressed.
 --
@@ -239,7 +239,7 @@ map("n", "<leader>rt", function() require("config.tasks").pick() end,
 --
 -- :A as well, after a.vim's command, because it is what the muscle memory of
 -- anyone who has used that plugin reaches for.
-local alternate = function() require("config.alternate").toggle() end
+local alternate = function() require("config.core.alternate").toggle() end
 map("n", "<leader>fa", alternate, { desc = "Open counterpart file (test / template)" })
 vim.api.nvim_create_user_command("A", alternate, {
   desc = "Open the counterpart of this file (class <-> test, component <-> template)",

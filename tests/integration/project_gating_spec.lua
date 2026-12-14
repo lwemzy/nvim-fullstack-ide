@@ -133,7 +133,7 @@ describe("spring-boot.nvim project gating", function()
 
     -- boot-ls needs a JDK 17+; with none the config notifies and returns before
     -- calling setup() at all, so there is no gate to test rather than a broken one.
-    if not require("config.jdk").java_bin(17) then
+    if not require("config.java.jdk").java_bin(17) then
       skip_reason = "no JDK 17+ on this machine — spring-boot config returns early by design"
       return
     end
@@ -318,8 +318,8 @@ describe("spring-boot.nvim project gating", function()
       assert.is_truthy(java:match("^/"), "java_cmd is not absolute: " .. tostring(java))
       assert.is_truthy(java:match("/bin/java$"), "java_cmd is not a bin/java: " .. tostring(java))
       assert.equals(1, vim.fn.executable(java))
-      -- ...and it is the JDK config.jdk picked, not something the plugin guessed.
-      assert.equals(require("config.jdk").java_bin(17), java)
+      -- ...and it is the JDK config.java.jdk picked, not something the plugin guessed.
+      assert.equals(require("config.java.jdk").java_bin(17), java)
       assert.is_truthy(vim.tbl_contains(cmd, "-XX:+UseZGC"))
     end)
 

@@ -56,7 +56,7 @@ end
 local function save_touched()
   local before = dirty_before or {}
   dirty_before = nil
-  local autosave = require("config.autosave")
+  local autosave = require("config.core.autosave")
 
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.bo[buf].modified and not before[buf] then
@@ -109,11 +109,11 @@ function M.setup()
     --     action. That is a much larger behavioural change than "renames in the
     --     explorer write what they changed", and none of it is visible from here.
     --   * Its write is `vim.cmd.update` inside a pcall, with no equivalent of the
-    --     vim.b.autosave_mtime check in lua/config/autosave.lua. That guard is in
+    --     vim.b.autosave_mtime check in lua/config/core/autosave.lua. That guard is in
     --     this config precisely because a silent write does NOT suppress the
     --     "changed since reading it" prompt — so a file something else had just
     --     rewritten (git pull, an agent) is either a hidden prompt or a swallowed
-    --     failure. Going through config.autosave keeps one write path, one guard
+    --     failure. Going through config.core.autosave keeps one write path, one guard
     --     and one warning for both callers.
     auto_save = false,
   }))

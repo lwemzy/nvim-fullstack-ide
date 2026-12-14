@@ -51,7 +51,7 @@ end
 --- The directory a search starts from: a buffer's own directory, or `source`
 --- itself when it is already a directory path.
 ---
---- The string form exists for config.runner, whose question ("which project am I
+--- The string form exists for config.run.runner, whose question ("which project am I
 --- looking at?") has to be answerable from a buffer that has no file name at all
 --- — a terminal, the Claude panel, the dashboard — where the cwd is the only
 --- thing that says which project the user is in. Returning nil for the nameless
@@ -178,7 +178,7 @@ end
 --- Boot project.
 ---
 --- Shared by two callers that must agree: lua/plugins/java.lua decides whether to
---- start the Spring Boot Language Server for a .java buffer, and config.runner
+--- start the Spring Boot Language Server for a .java buffer, and config.run.runner
 --- decides whether the toolbar offers `bootRun`/`spring-boot:run` instead of a
 --- plain main-class launch. Two copies of this heuristic would drift into a
 --- project whose properties complete but whose Run button runs the wrong thing.
@@ -252,7 +252,7 @@ end
 ---
 --- Routes Format on save to the palantir-java-format conform formatter
 --- (lua/plugins/editor.lua) and switches the buffer to 4 soft spaces
---- (lua/config/autocmds.lua): jdtls's tab-indented default is exactly what
+--- (lua/config/core/autocmds.lua): jdtls's tab-indented default is exactly what
 --- such a project's `spotlessCheck` rejects.
 function M.palantir_java_format(source)
   return first_match(M.java_build_files(source), "palantir[%.%-]?[Jj]ava[%-]?[Ff]ormat") ~= nil

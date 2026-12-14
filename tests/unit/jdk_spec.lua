@@ -1,4 +1,4 @@
--- config.jdk — JDK discovery.
+-- config.java.jdk — JDK discovery.
 --
 -- The JDK layouts are built for real on disk (a `release` file, an executable
 -- bin/java) and only vim.fn.glob is faked, because glob's patterns are absolute
@@ -28,7 +28,7 @@ local function make_jdk(dir, version, opts)
   return dir
 end
 
---- Point config.jdk at exactly `paths` and nothing else, then load it fresh.
+--- Point config.java.jdk at exactly `paths` and nothing else, then load it fresh.
 --- The module caches its result in a module-local, so the require cache has to
 --- be dropped between cases or the first case decides them all.
 ---
@@ -36,7 +36,7 @@ end
 --- case can assert on *which* locations are searched rather than only on what a
 --- fixture happened to return.
 local function jdk_with(paths)
-  package.loaded["config.jdk"] = nil
+  package.loaded["config.java.jdk"] = nil
   H.stub(vim.env, "JAVA_HOME", nil)
   H.stub(vim.env, "JDK_HOME", nil)
   -- Bare `java` on PATH is a real candidate now, and on Linux /usr/bin/java is a
@@ -55,7 +55,7 @@ local function jdk_with(paths)
     if #globbed == 1 then return vim.deepcopy(paths) end
     return {}
   end)
-  return require("config.jdk"), globbed
+  return require("config.java.jdk"), globbed
 end
 
 --- Make bare `java` on PATH resolve into `home`, the way /usr/bin/java does on
@@ -69,7 +69,7 @@ local function fake_path_java(home)
   H.stub(vim.fn, "resolve", function(p) return p end)
 end
 
-describe("config.jdk", function()
+describe("config.java.jdk", function()
   local root
 
   before_each(function()
@@ -77,7 +77,7 @@ describe("config.jdk", function()
   end)
 
   after_each(function()
-    package.loaded["config.jdk"] = nil
+    package.loaded["config.java.jdk"] = nil
     H.cleanup()
   end)
 
@@ -201,7 +201,7 @@ describe("config.jdk", function()
       -- which refuses to launch below 21, silently never started. `current` is
       -- still searched first so an explicit `sdk use` wins the same-major dedupe.
       local _, globbed = jdk_with({})
-      require("config.jdk").list()
+      require("config.java.jdk").list()
       local current = vim.fn.index(globbed, "~/.sdkman/candidates/java/current")
       local all = vim.fn.index(globbed, "~/.sdkman/candidates/java/*")
       assert.is_true(current >= 0, "sdkman's selected JDK is not searched")
@@ -214,7 +214,7 @@ describe("config.jdk", function()
       -- or under /usr/lib/jvm points at them — on a Linux box IntelliJ's ~/.jdks
       -- is very often the only JDK present.
       local _, globbed = jdk_with({})
-      require("config.jdk").list()
+      require("config.java.jdk").list()
       for _, pat in ipairs({
         "~/.jdks/*",
         "~/.local/share/mise/installs/java/*",

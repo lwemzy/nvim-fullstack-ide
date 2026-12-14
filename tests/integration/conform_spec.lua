@@ -205,7 +205,7 @@ describe("conform formatter selection", function()
     end
 
     local function detected(dir, rel)
-      return require("config.project").spring_javaformat(named_buffer(dir .. "/" .. (rel or DEMO)))
+      return require("config.java.project").spring_javaformat(named_buffer(dir .. "/" .. (rel or DEMO)))
     end
 
     it("returns {} for plain Java, deferring to the lsp_format fallback", function()
@@ -296,7 +296,7 @@ describe("conform formatter selection", function()
   end)
 
   describe("spring_javaformat formatter", function()
-    local sjf = require("config.spring_javaformat")
+    local sjf = require("config.java.spring_javaformat")
 
     it("formats the buffer itself, in Spring style, touching nothing on disk", function()
       -- The one test here that runs the real engine. It needs the jar already
@@ -462,7 +462,7 @@ describe("conform formatter selection", function()
 
       assert.is_truthy(command:match("oxfmt$"), "command is " .. tostring(command))
       -- mason installs oxfmt outside the system PATH. The fix is on the
-      -- *process* PATH (lua/config/options.lua), not in this formatter's `env`:
+      -- *process* PATH (lua/config/core/options.lua), not in this formatter's `env`:
       -- conform calls vim.fn.executable() against the process PATH and never
       -- reads `env`, so an env-only PATH left it "available = false" and the save
       -- silently unformatted.
@@ -568,7 +568,7 @@ describe("conform formatter selection", function()
 
     it("lets one buffer opt out of a session that formats", function()
       -- vim.b beats vim.g, which is the case the precedence order in
-      -- config.format exists for: a generated or vendored file you do not want
+      -- config.lsp.format exists for: a generated or vendored file you do not want
       -- rewritten, in a session where everything else formats on save.
       local path = H.write(H.tmpdir("gatebuf") .. "/note.md", { "# hi" })
       local buf = H.scratch({ name = path, lines = { "# hi" } })

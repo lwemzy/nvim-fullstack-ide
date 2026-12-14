@@ -1,6 +1,6 @@
--- lua/config/autosave.lua — the guarded buffer write.
+-- lua/config/core/autosave.lua — the guarded buffer write.
 --
--- Extracted from the auto_save autocmd so lua/config/file_ops.lua can reuse it,
+-- Extracted from the auto_save autocmd so lua/config/lsp/file_ops.lua can reuse it,
 -- which means it now has a caller that autocmds.lua never had: a buffer that is
 -- not current and not displayed in any window. That is the case this file is
 -- really about. The autocmd's own behaviour stays covered by the auto_save group
@@ -10,10 +10,10 @@
 local H = require("helpers")
 
 local function write(buf)
-  return require("config.autosave").write(buf)
+  return require("config.core.autosave").write(buf)
 end
 
-describe("config.autosave", function()
+describe("config.core.autosave", function()
   local dir
 
   before_each(function()
@@ -35,7 +35,7 @@ describe("config.autosave", function()
     --
     -- bufadd/bufload rather than H.edit because entering the buffer is exactly
     -- what must not happen here.
-    vim.b[buf].autosave_mtime = require("config.autosave").stat(path)
+    vim.b[buf].autosave_mtime = require("config.core.autosave").stat(path)
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     H.track_buf(buf)
     return buf
@@ -171,7 +171,7 @@ describe("config.autosave", function()
     local buf = hidden(path, { "class Raced { int ours; }" })
     local stamp = vim.b[buf].autosave_mtime
     vim.fn.writefile({ "class Raced { int theirs; }" }, path)
-    local now = require("config.autosave").stat(path)
+    local now = require("config.core.autosave").stat(path)
     assert.equals(stamp.sec, now.sec, "fixture needs the rewrite inside one second")
 
     local notes = H.capture_notifications(function()

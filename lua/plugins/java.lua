@@ -19,7 +19,7 @@ return {
       -- doesn't exist and the JVM aborts immediately; the only visible
       -- symptom is that nothing ever attaches to application.properties.
       -- Pin a JDK we actually verified instead.
-      local java_cmd = require("config.jdk").java_bin(17)
+      local java_cmd = require("config.java.jdk").java_bin(17)
       if not java_cmd then
         vim.notify(
           "spring-boot: no JDK 17+ found — Spring property completion disabled.\n"
@@ -30,13 +30,13 @@ return {
       end
 
       -- Heuristic: does any build file from this buffer's directory up to the
-      -- project root actually declare Spring Boot? config.project.declares_spring_boot
-      -- (which is also what the Run/Debug toolbar in config.runner asks, so the
+      -- project root actually declare Spring Boot? config.java.project.declares_spring_boot
+      -- (which is also what the Run/Debug toolbar in config.run.runner asks, so the
       -- two cannot disagree about what a Spring project is).
       --
       -- The bound matters: an unbounded search upward would make a stray
       -- pom.xml above the project (in $HOME, say) turn every .java buffer on
-      -- the machine into a false "Spring Boot project" — config.project's
+      -- the machine into a false "Spring Boot project" — config.java.project's
       -- search stops at the VCS root rather than running to /, and stops
       -- there rather than at the nearest build file, so a parent POM in a
       -- multi-module Maven build (whose module inherits spring-boot without
@@ -63,7 +63,7 @@ return {
       -- root reaches on_dir as a plain string, same as angularls's root_dir
       -- in lua/plugins/lsp.lua, with none of the pre-native
       -- update_ls_config/start path this file used to avoid.
-      local project = require("config.project")
+      local project = require("config.java.project")
       require("spring_boot").setup({
         java_cmd = java_cmd,
         server = {

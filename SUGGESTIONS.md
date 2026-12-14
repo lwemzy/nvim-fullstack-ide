@@ -16,16 +16,16 @@ because the reasoning is the part worth not repeating.
 |---|-----------|---------|
 | 1 | `saghen/blink.cmp` | **Deferred.** The Lua matcher it replaces is ~1-2ms of a ~70ms round trip. |
 | 2 | `coder/claudecode.nvim` | **Branch trial only.** Real upside, but the case made for it here rested on three claims that are not true of this code. |
-| 3 | `folke/snacks.nvim` | **Declined as a swap; the one real gap in it is closed in-tree.** Large-file handling now lives in `lua/config/bigfile.lua`. |
+| 3 | `folke/snacks.nvim` | **Declined as a swap; the one real gap in it is closed in-tree.** Large-file handling now lives in `lua/config/core/bigfile.lua`. |
 | 4 | `antosha417/nvim-lsp-file-operations` | **Adopted.** jdtls does implement `willRename` — but only if the client asks, which this config did not. Needed one thing the plugin does not do: writing the edits to disk. Fixes file and package-directory renames; a single-file move across packages is a jdtls gap. |
 | 5 | `Rahularya01/tether.nvim` | **Researched, not yet trialed.** A second, newer candidate for the same slot as #2 — same IDE protocol, plus edits land as an explicit accept/reject diff instead of writing straight to disk. |
 | 6 | `janbuchar/difftsigns.nvim` | **Researched, not yet trialed.** Small `gitsigns.nvim` complement — dims pure-reformat noise in the gutter using difftastic. |
 | 7 | `Mestane/blink-cmp-deps` | **Not actionable now.** Maven/Gradle coordinate completion, but it's a `blink.cmp` source, and #1 is deferred. |
-| 8 | Build output → quickfix (SpaceVim `problemMatcher`) | **Adopted.** `lua/config/problems.lua`, on `<M-q>`. Error formats are Neovim's own from `$VIMRUNTIME/compiler`, not hand-written. Needed a dedup nobody would predict: Gradle prints each javac error twice. |
-| 9 | jdtls `source.generate.*` keymaps (SpaceVim `SPC l g`) | **Adopted.** Nine keys under `<leader>jg`, all verified against a running jdtls. Getters/setters needed the handler nvim-jdtls is missing (`lua/config/java_source.lua`). |
-| 10 | Alternate file, class ↔ test (SpaceVim `a.vim`) | **Adopted.** `lua/config/alternate.lua`, on `<leader>fa` and `:A`. Not `<M-o>` — neotest already owns it, silently. |
+| 8 | Build output → quickfix (SpaceVim `problemMatcher`) | **Adopted.** `lua/config/run/problems.lua`, on `<M-q>`. Error formats are Neovim's own from `$VIMRUNTIME/compiler`, not hand-written. Needed a dedup nobody would predict: Gradle prints each javac error twice. |
+| 9 | jdtls `source.generate.*` keymaps (SpaceVim `SPC l g`) | **Adopted.** Nine keys under `<leader>jg`, all verified against a running jdtls. Getters/setters needed the handler nvim-jdtls is missing (`lua/config/java/java_source.lua`). |
+| 10 | Alternate file, class ↔ test (SpaceVim `a.vim`) | **Adopted.** `lua/config/core/alternate.lua`, on `<leader>fa` and `:A`. Not `<M-o>` — neotest already owns it, silently. |
 | 11 | `Trouble symbols` outline sidebar (SpaceVim `tagbar`) | **Adopted.** One keymap, `<leader>lo`, gated on `textDocument/documentSymbol`. No new plugin. |
-| 12 | Task picker with auto-detection (SpaceVim tasks) | **Adopted.** `lua/config/tasks.lua`, on `<leader>rt`. Gradle discovery is async with an on-disk cache keyed on the build files, as the condition below required. |
+| 12 | Task picker with auto-detection (SpaceVim tasks) | **Adopted.** `lua/config/run/tasks.lua`, on `<leader>rt`. Gradle discovery is async with an on-disk cache keyed on the build files, as the condition below required. |
 | 13 | `mbbill/undotree` | **Adopted.** `cmd`-triggered, `<leader>uu`. `g:undotree_*` in `init`, not `config` — the vimscript plugin reads them at source time. |
 | 14 | Vite+ / the Oxc toolchain (`oxfmt`, `oxlint`) | **Half adopted.** Vite+ itself is a paid Vite superset and buys nothing here, but `oxfmt` is a free MIT binary that reproduces the house prettier style byte-for-byte at a tenth of the CPU, and now runs the JS/TS fallback. `oxlint` **declined** — it cannot read the flat `eslint.config.mjs` the work repo's `pre-push` enforces. |
 
@@ -125,7 +125,7 @@ of this code, and they are worth recording so the trial is judged on its merits:
    `FocusGained`/`BufEnter`/`CursorHold`/`TermLeave`)."** The bridge's
    `write_context()` (`lua/claude_cli.lua`) writes three lines of *metadata* —
    `File:`, `Language:`, `Line:` — not buffer contents. And the `:checktime`
-   autocmds are `config.autocmds`' `auto_reload` group, which exists for external
+   autocmds are `config.core.autocmds`' `auto_reload` group, which exists for external
    edits by *anything* (git, a formatter, another editor) and predates the bridge.
    `claude_cli.lua` itself notes that its own 2s polling timer was removed, and
    why. There is no bridge-specific poll to remove.
@@ -154,9 +154,9 @@ nothing.
 
 The third was a real finding: `snacks.bigfile`, for "handling pathologically large
 files (not currently handled at all)". Nearly right — there *was* exactly one size
-guard, on treesitter highlighting in `lua/config/autocmds.lua`, and nothing else
+guard, on treesitter highlighting in `lua/config/core/autocmds.lua`, and nothing else
 was bounded. Adding a new dependency for one module to fix it was the wrong shape
-when the guard already existed and needed extending, so instead `lua/config/bigfile.lua`
+when the guard already existed and needed extending, so instead `lua/config/core/bigfile.lua`
 now owns the thresholds and the opt-outs:
 
 - Two tiers, not one. The decoration tier (10k lines / 512KB) drops treesitter,
@@ -177,7 +177,7 @@ housekeeping argument gets stronger.
 
 ## 4. `antosha417/nvim-lsp-file-operations` — LSP-aware file ops from nvim-tree
 
-**Adopted** (`lua/config/file_ops.lua`, `lua/config/capabilities.lua`). Found
+**Adopted** (`lua/config/lsp/file_ops.lua`, `lua/config/lsp/capabilities.lua`). Found
 scanning r/neovim's new-plugin feed (2026-10-07). The open question — "jdtls
 isn't in the README's tested list" — was settled by reading jdtls's own bytecode
 rather than by trialing it, and the answer changed what had to be built.
@@ -226,7 +226,7 @@ Two further caveats the jar settled:
   Capabilities were built in two duplicated places, and jdtls is the one client
   that does not go through `vim.lsp.config("*")` (`ftplugin/java.lua` starts it
   through nvim-jdtls), so the jdtls copy is exactly the one a change like this
-  would miss. Hence `lua/config/capabilities.lua`: one table, both call sites.
+  would miss. Hence `lua/config/lsp/capabilities.lua`: one table, both call sites.
 
 **What the plugin does not do, and had to be added.** On nvim 0.12.4
 `vim.lsp.util.apply_text_edits` `bufload`s each referencing file and edits it in
@@ -234,11 +234,11 @@ memory; it never writes. This config's auto-save only writes the *current* buffe
 (`FocusLost`/`BufLeave`), so those buffers stay modified and hidden forever — the
 imports would be fixed inside nvim while `:Run` and gradle compiled the stale
 files on disk. That is the worst available failure mode: the feature looks like
-it worked. `lua/config/file_ops.lua` closes it by snapshotting which buffers were
+it worked. `lua/config/lsp/file_ops.lua` closes it by snapshotting which buffers were
 already dirty on `WillRenameNode` and writing only the ones the refactor touched
 on `NodeRenamed` — not a blanket `:wall`, since a rename is no reason to write
 unrelated work in progress. The write itself is the existing auto-save path
-(`lua/config/autosave.lua`, extracted for this), staleness guard included.
+(`lua/config/core/autosave.lua`, extracted for this), staleness guard included.
 
 The plugin does have an `auto_save` option aimed at the same problem, and it is
 off on purpose. It works by replacing `vim.lsp.util.apply_workspace_edit`
@@ -324,7 +324,7 @@ turned up a verified caveat that changes the shape of the work.
 
 ## 8. Build output → quickfix — SpaceVim's `problemMatcher`
 
-**Adopted** (`lua/config/problems.lua`, `<M-q>`). Three things the research below
+**Adopted** (`lua/config/run/problems.lua`, `<M-q>`). Three things the research below
 did not anticipate, all found by running it:
 
 * **Gradle prints every javac diagnostic twice** — once as the task's own output
@@ -357,14 +357,14 @@ a `{ regexp, file, line, column, message }` mapping — and the task's output is
 parsed through it into the quickfix list (`autoload/SpaceVim/plugins/tasks.vim`,
 `.SpaceVim.d/tasks.toml`). It is VSCode's `tasks.json` idea, in Vim.
 
-Here, `lua/config/runner.lua` streams `gradlew bootRun` / `mvn spring-boot:run` /
+Here, `lua/config/run/runner.lua` streams `gradlew bootRun` / `mvn spring-boot:run` /
 `npm start` into a toggleterm buffer and that is where it ends. Grepped the whole
 of `lua/`: there is no `errorformat`, no `setqflist`, no `copen` anywhere in this
 config. So a Java compile error or a `tsc` type error is **text in a terminal** —
 readable, not navigable. The IDE move it blocks is the common one: build fails,
 jump to the first error, fix, rebuild.
 
-The work: an `errorformat` per target kind in `config.runner` (javac/gradle for
+The work: an `errorformat` per target kind in `config.run.runner` (javac/gradle for
 Java, `tsc`'s own for the web targets), parse the terminal job's output into
 quickfix, and open it only on a non-zero exit. Two things to get right —
 `run_in_terminal` currently owns the output and the scrollback cap it documents,
@@ -380,7 +380,7 @@ launched itself; a `gradlew test` run gets nothing.
 
 ## 9. jdtls `source.generate.*` — SpaceVim's `SPC l g` "Generate" group
 
-**Adopted** (`lua/config/java_source.lua`, nine keys under `<leader>jg` in
+**Adopted** (`lua/config/java/java_source.lua`, nine keys under `<leader>jg` in
 `ftplugin/java.lua`). It was not the cheapest item after all — the accessors
 caveat below turned out to need a whole LSP command handler:
 
@@ -449,11 +449,11 @@ omitting. Worth knowing before the group gets bound as if it were six for one.
 
 ## 10. Alternate file: class ↔ test — SpaceVim's `a.vim`
 
-**Adopted** (`lua/config/alternate.lua`, `<leader>fa` and `:A`). The one thing
+**Adopted** (`lua/config/core/alternate.lua`, `<leader>fa` and `:A`). The one thing
 worth recording is the key, because it cost a debug run: this was `<M-o>`
 ("other file") first, and **neotest already owns `<M-o>`** through a lazy `keys`
 spec (`lua/plugins/testing.lua`). A lazy `keys` entry creates its stub mapping
-when `lazy.setup` runs — *after* `init.lua` has sourced `lua/config/keymaps.lua`
+when `lazy.setup` runs — *after* `init.lua` has sourced `lua/config/core/keymaps.lua`
 — so the collision silently replaced the mapping with no warning: the key
 registered, reported neotest's `desc`, and opened neotest's output panel.
 `tests/unit/plugin_specs_spec.lua` now fails on that whole class of collision
@@ -478,7 +478,7 @@ foo.component.ts                          ↔  foo.component.html / .scss
 foo.ts                                    ↔  foo.spec.ts
 ```
 
-~40 lines in a `lua/config/alternate.lua`, no plugin, and the Angular triple is
+~40 lines in a `lua/config/core/alternate.lua`, no plugin, and the Angular triple is
 worth more here than the Java pair: component/template/styles is a three-way jump
 that happens constantly and currently needs the file tree. SpaceVim's generalised
 JSON config is more than is needed — the three transforms above are the config's
@@ -512,7 +512,7 @@ references/implementations sidebar on the same terms.
 
 ## 12. Task picker with auto-detection — SpaceVim's task providers
 
-**Adopted** (`lua/config/tasks.lua`, `<leader>rt`), and the performance condition
+**Adopted** (`lua/config/run/tasks.lua`, `<leader>rt`), and the performance condition
 below was the design. Gradle discovery runs `tasks --all --console=plain -q`
 asynchronously, caches the result on disk under `stdpath("cache")` keyed on a
 stamp over `build.gradle`/`settings.gradle`, and is guarded against a second
@@ -535,14 +535,14 @@ SpaceVim's task manager takes
 and documents registering more (its example is a `make` provider reading
 `Makefile` targets).
 
-`lua/config/runner.lua` already does the harder half of this well: it walks up for
+`lua/config/run/runner.lua` already does the harder half of this well: it walks up for
 `pom.xml`/`build.gradle`/`package.json`, prefers `mvnw`/`gradlew` over the system
 tool, reads the lockfile to pick npm/pnpm/yarn, and detects Spring Boot. What it
 deliberately does not do is *enumerate*: it resolves **one** run target and one
 debug target, so `npm run build`, `npm run lint`, `gradlew test`,
 `mvn dependency:tree` are all unreachable without typing them into a terminal.
 
-The addition is a picker over `config.runner`'s existing detection — every script
+The addition is a picker over `config.run.runner`'s existing detection — every script
 in `package.json`, the Maven lifecycle phases, the Gradle tasks — handing the
 chosen command to `runner.run_in_terminal`, which already exists. It pairs with #8:
 a task that fails should leave a quickfix list.
@@ -566,7 +566,7 @@ the code you are comparing against while you read it.
 
 The original case for it:
 
-`lua/config/options.lua` already sets
+`lua/config/core/options.lua` already sets
 `undofile = true` with an `undodir`, so this config persists full undo history
 across sessions and then offers no way to look at it — `u`/`<C-r>` walk one
 branch of a tree. SpaceVim carries `vim-mundo`/`undotree` for exactly this.
@@ -623,7 +623,7 @@ linter, with its fix-on-save now separately switchable (`<leader>ul`).
   inlay-hint and illuminate work already tuned here, bought for a cosmetic.
 
 - **Window numbers in the statusline + `SPC 1`…`SPC 9` to jump** (SpaceVim's
-  signature window model, with `vim-choosewin`). `lua/config/keymaps.lua` binds
+  signature window model, with `vim-choosewin`). `lua/config/core/keymaps.lua` binds
   `<C-h/j/k/l>` to directional window moves. SpaceVim needs numbers *because* it
   leaves directional navigation to raw `<C-w>`; with the directional maps there is
   nothing left for a number to reach faster, and it would mean a statusline
@@ -657,7 +657,7 @@ linter, with its fix-on-save now separately switchable (`<leader>ul`).
 Small optimisations that looked right on paper and did not survive a measurement.
 Recorded so they do not get re-proposed.
 
-- **Caching the on-disk size in a buffer variable so `config.bigfile` stats a file
+- **Caching the on-disk size in a buffer variable so `config.core.bigfile` stats a file
   once per open instead of two or three times.** `vim.fn.getfsize` costs 1.9µs
   here (10,000 calls, warm page cache — the file was just read), against 0.026µs
   for `nvim_buf_line_count`. The whole saving is ~6µs per file opened, and the

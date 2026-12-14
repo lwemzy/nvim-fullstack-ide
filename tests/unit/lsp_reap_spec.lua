@@ -1,4 +1,4 @@
--- lua/config/lsp_reap.lua — reclaiming idle JVM language servers.
+-- lua/config/lsp/lsp_reap.lua — reclaiming idle JVM language servers.
 --
 -- The whole design question here is "when is it safe to stop a server", and both
 -- ways of getting it wrong are expensive: too eager costs a ~30s jdtls project
@@ -12,9 +12,9 @@
 local H = require("helpers")
 local fake_lsp = require("helpers.fake_lsp")
 
-local reap = require("config.lsp_reap")
+local reap = require("config.lsp.lsp_reap")
 
-describe("config.lsp_reap", function()
+describe("config.lsp.lsp_reap", function()
   local TIMEOUT = reap.idle_timeout_ms
 
   before_each(function()

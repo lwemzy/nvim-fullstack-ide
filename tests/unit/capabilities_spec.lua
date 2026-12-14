@@ -1,4 +1,4 @@
--- lua/config/capabilities.lua — the client capabilities every server is started
+-- lua/config/lsp/capabilities.lua — the client capabilities every server is started
 -- with.
 --
 -- Unit tier, so neither cmp-nvim-lsp nor nvim-lsp-file-operations is on the
@@ -20,11 +20,11 @@ local function provide(module, caps)
 end
 
 local function make()
-  package.loaded["config.capabilities"] = nil
-  return require("config.capabilities").make()
+  package.loaded["config.lsp.capabilities"] = nil
+  return require("config.lsp.capabilities").make()
 end
 
-describe("config.capabilities", function()
+describe("config.lsp.capabilities", function()
   before_each(function()
     provide("cmp_nvim_lsp", {
       textDocument = { completion = { completionItem = { snippetSupport = true } } },
@@ -38,7 +38,7 @@ describe("config.capabilities", function()
     for _, module in ipairs(MODULES) do
       package.loaded[module] = nil
     end
-    package.loaded["config.capabilities"] = nil
+    package.loaded["config.lsp.capabilities"] = nil
     H.cleanup()
   end)
 

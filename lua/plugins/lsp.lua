@@ -21,7 +21,7 @@ return {
     cmd = { "Mason", "MasonInstall", "MasonUninstall", "MasonUninstallAll", "MasonLog", "MasonUpdate" },
     config = function()
       require("mason").setup({
-        -- lua/config/options.lua already prepends mason's bin dir, at startup
+        -- lua/config/core/options.lua already prepends mason's bin dir, at startup
         -- rather than whenever this happens to load, because conform tests a
         -- formatter's availability against the *process* PATH. mason's own
         -- prepend is unguarded (mason-core/installer/InstallLocation.lua:
@@ -143,8 +143,8 @@ return {
     config = function()
       -- ── Capabilities (nvim-cmp completion + LSP file operations) ───────
       -- Shared with ftplugin/java.lua, which starts jdtls itself and so never
-      -- sees the vim.lsp.config("*") call below. See lua/config/capabilities.lua.
-      local capabilities = require("config.capabilities").make()
+      -- sees the vim.lsp.config("*") call below. See lua/config/lsp/capabilities.lua.
+      local capabilities = require("config.lsp.capabilities").make()
 
       -- ── Shared on_attach keymaps ────────────────────────────────────────
       -- Whether the user has ever asked for inlay hints on a buffer, distinct
@@ -263,7 +263,7 @@ return {
         gate("n", "<leader>lt", "<cmd>Telescope lsp_type_definitions<CR>",
           "textDocument/typeDefinition", "Type definition")
         -- <leader>lk, not <C-k>. Normal-mode <C-k> is window-up
-        -- (lua/config/keymaps.lua:28, one of the <C-h/j/k/l> set), and a
+        -- (lua/config/core/keymaps.lua:28, one of the <C-h/j/k/l> set), and a
         -- buffer-local mapping always beats a global one — so installing this on
         -- every buffer with a signatureHelp-capable server meant <C-k> moved the
         -- cursor up a window in a scratch buffer, a terminal and the file tree,
@@ -744,7 +744,7 @@ return {
       -- the last buffer from those projects is closed. See the module for why
       -- that is the shape that ends at the Linux OOM killer, and why the grace
       -- period before reclaiming one is deliberately long.
-      require("config.lsp_reap").setup()
+      require("config.lsp.lsp_reap").setup()
 
       -- ── Per-server overrides ────────────────────────────────────────────
       -- NOTE: there used to be a root_dir override here that disabled ts_ls
@@ -853,8 +853,8 @@ return {
               -- (`space-before-function-paren: never`, say), the two rewrite the
               -- same character back and forth on every single save, and the only
               -- way out used to be giving up format-on-save entirely. See
-              -- lua/config/format.lua.
-              if not require("config.format").lint_fix_enabled(bufnr) then return end
+              -- lua/config/lsp/format.lua.
+              if not require("config.lsp.format").lint_fix_enabled(bufnr) then return end
               pcall(vim.cmd, "LspEslintFixAll")
             end,
           })
@@ -993,7 +993,7 @@ return {
       --      were never invoked.
       --   2. vim.lsp.handlers.hover/.signature_help are themselves deprecated
       --      and slated for removal in 0.13.
-      -- `vim.o.winborder = "rounded"` in lua/config/options.lua achieves the
+      -- `vim.o.winborder = "rounded"` in lua/config/core/options.lua achieves the
       -- intended effect through the path 0.12 actually takes.
     end,
   },
@@ -1056,7 +1056,7 @@ return {
         window = {
           -- bordered() with no argument resolves its border from vim.o.winborder
           -- and yields "none" when that is unset, so these popups were drawing
-          -- borderless. winborder is now set in lua/config/options.lua; passing
+          -- borderless. winborder is now set in lua/config/core/options.lua; passing
           -- the border explicitly keeps it correct regardless.
           completion = cmp.config.window.bordered({ border = "rounded" }),
           documentation = cmp.config.window.bordered({ border = "rounded" }),

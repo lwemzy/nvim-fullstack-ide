@@ -1,4 +1,4 @@
--- lua/config/java_source.lua — jdtls's source-action generators on keys.
+-- lua/config/java/java_source.lua — jdtls's source-action generators on keys.
 --
 -- The kind strings are the subject of half this file, and they are tested as
 -- literals on purpose. They are not names this config invented: they were read
@@ -21,11 +21,11 @@ local H = require("helpers")
 local ACCESSORS_COMMAND = "java.action.generateAccessorsPrompt"
 
 local function java_source()
-  package.loaded["config.java_source"] = nil
-  return require("config.java_source")
+  package.loaded["config.java.java_source"] = nil
+  return require("config.java.java_source")
 end
 
-describe("config.java_source", function()
+describe("config.java.java_source", function()
   local J, registered_before
 
   before_each(function()
@@ -43,7 +43,7 @@ describe("config.java_source", function()
 
   after_each(function()
     rawset(vim.lsp.commands, ACCESSORS_COMMAND, registered_before)
-    package.loaded["config.java_source"] = nil
+    package.loaded["config.java.java_source"] = nil
     H.cleanup()
   end)
 

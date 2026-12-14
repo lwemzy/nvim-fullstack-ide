@@ -174,7 +174,7 @@ Conventions worth following:
   suite for an environment problem. Specs that need a real language server are
   gated behind `NVIM_IDE_TEST_SLOW`.
 - **`maparg` falls back to the global mapping.** Use `H.buf_keymap` for anything
-  buffer-local — nvim ships global `gr*`/`K` LSP defaults and `config/keymaps.lua`
+  buffer-local — nvim ships global `gr*`/`K` LSP defaults and `config/core/keymaps.lua`
   owns most of `<leader>`, so a naive absence check passes for the wrong reason.
 - **Registering a capability dynamically does not re-run `on_attach`.** nvim's
   `client/registerCapability` handler only calls `vim.lsp._set_defaults` and
@@ -218,10 +218,10 @@ Conventions worth following:
   it stubs `_watchfunc`, and the fallback is why "a new `.java` file has no
   completion" reproduces only on Linux.
 - **Anything reading the environment must be stubbed, or the suite passes by
-  accident on one OS.** `config.jdk` now considers bare `java` on PATH: on macOS
+  accident on one OS.** `config.java.jdk` now considers bare `java` on PATH: on macOS
   `/usr/bin/java` is a stub with no `release` file and is discarded, but on Linux
   it is a symlink into a real JDK — so `jdk_spec`'s harness stubs `exepath`.
-  `health_spec` replaces `config.jdk` outright for the same reason: it caches its
+  `health_spec` replaces `config.java.jdk` outright for the same reason: it caches its
   scan, so the machine's real JDKs would decide the expectations.
 - **An empty augroup is invisible to `nvim_get_autocmds`.** nvim has no API that
   lists augroups, and `nvim_get_autocmds({group = ...})` only returns groups that
@@ -323,7 +323,7 @@ Conventions worth following:
   right to hold it — an easy way to write a test that fails against working code.
 - **A terminal buffer has a name**, `term://<cwd>//<pid>:<cmd>`. So "does this
   buffer have a name?" is not a test for "is this a file?" — `buftype == ""` is the
-  load-bearing half. `config.runner` answered detection from `dirname` of that
+  load-bearing half. `config.run.runner` answered detection from `dirname` of that
   fake path, which is how the toolbar went blank inside its own run terminal while
   45 headless assertions passed.
 - **Headless lualine writes a *literal* rendered string into `'statusline'`**, not
@@ -362,7 +362,7 @@ ones that would fail if it came back.
 - `has_prettier_config` and `is_spring_boot_project` searched upward with no
   `stop` bound, so a `.prettierrc` or `pom.xml` above the project (e.g. in
   `$HOME`) changed behaviour for every project on the machine. Both now go
-  through `config.project.find_upward`, bounded at the VCS root — which also
+  through `config.java.project.find_upward`, bounded at the VCS root — which also
   fixed multi-module Maven builds, where the parent POM that declares
   spring-boot sits above the module. — `project_spec`, `conform_spec`,
   `project_gating_spec`
@@ -371,7 +371,7 @@ ones that would fail if it came back.
   that way, so `<leader>rn`, `<leader>ca` and `gr` never appeared in a Java
   buffer. It now gates on `client:supports_method(method, bufnr)` and re-runs
   from the `client/registerCapability` wrapper. — `lsp_attach_spec`
-- Nine mappings in `config/keymaps.lua` had no `desc` (split resize, centred
+- Nine mappings in `config/core/keymaps.lua` had no `desc` (split resize, centred
   scroll/search, `<Esc>`), so which-key showed them unlabelled. — `keymaps_spec`
 
 ### Found by code review of those fixes, fixed and pinned here
@@ -395,7 +395,7 @@ ones that fail if they come back.
   startup) re-ran `on_attach` once per registration — a full `supports_method`
   sweep plus ~14 keymap calls each, per attached buffer. Now collapsed to one
   re-run per buffer per tick. — `lsp_attach_spec`
-- `config.project` resolved symlinks in `$HOME` but not in the VCS root or the
+- `config.java.project` resolved symlinks in `$HOME` but not in the VCS root or the
   buffer's own directory, and `vim.fs.find` compares `stop` by raw string
   equality — so on macOS (`/var` → `/private/var`), for a project reached through
   a symlink, or for a file in a directory that does not exist yet, the bound
@@ -411,7 +411,7 @@ Both were invisible on the machine the config was written on, which is the point
 they are environment differences, not logic errors, so only a second machine or a
 health check surfaces them.
 
-- `config.jdk` probed only `~/.sdkman/candidates/java/current`, so a machine with
+- `config.java.jdk` probed only `~/.sdkman/candidates/java/current`, so a machine with
   21 installed and 17 *selected* reported no JDK 21 at all — and jdtls refuses to
   launch below 21, so Java completion silently never worked. Every installed
   sdkman JDK is now a candidate, plus `~/.jdks` (IntelliJ), mise/asdf install
@@ -455,7 +455,7 @@ inferred.
   ended with N jdtls JVMs *plus* N boot-ls JVMs resident long after their last
   buffer closed. On Linux that ends at the OOM killer, which picks the largest RSS
   — jdtls — so it surfaced as Java completion dying mid-session with nothing in
-  nvim to explain it. `config.lsp_reap` now stops the JVM servers only, after five
+  nvim to explain it. `config.lsp.lsp_reap` now stops the JVM servers only, after five
   idle minutes, and announces it. — `lsp_reap_spec`
 - `ftplugin/java.lua` created `java_codelens_<bufnr>` per buffer. Namespaces are
   process-global with no delete API, so that was a permanent entry per Java file
@@ -548,7 +548,7 @@ and each is now pinned by a case that fails when the fix is reverted.
 
 ### Found while building the Run/Debug toolbar, fixed here
 
-`lua/config/runner.lua` replaced a single `<F3>` "Spring Boot: Run" mapping. What
+`lua/config/run/runner.lua` replaced a single `<F3>` "Spring Boot: Run" mapping. What
 it replaced, and what building it surfaced:
 
 - **`<F3>` chose between `mvnw` and `gradlew` with a CWD-relative
@@ -573,7 +573,7 @@ it replaced, and what building it surfaced:
   "Gradle requires JVM 17 or later to run. Your build is currently configured to use
   JVM 8" while jdtls indexes the same project on a Java 25 it found for itself.
   Nothing in that message suggests the editor could have fixed it. The run terminal
-  now gets `JAVA_HOME` from `config.jdk` when the inherited one cannot work, and is
+  now gets `JAVA_HOME` from `config.java.jdk` when the inherited one cannot work, and is
   left alone when it can. — `runner_spec` (integration), `jdk_spec`
 
 ### Still pinned, deliberately not fixed

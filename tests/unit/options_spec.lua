@@ -1,4 +1,4 @@
--- config.options — the editor settings other parts of this config assume.
+-- config.core.options — the editor settings other parts of this config assume.
 --
 -- Every assertion here is on a value that something else reads: nvim-cmp and
 -- vim.lsp read completeopt/pumheight/updatetime/winborder, the formatters
@@ -8,18 +8,18 @@
 
 local H = require("helpers")
 
--- config.options is a script, not a table-returning module: its whole effect is
+-- config.core.options is a script, not a table-returning module: its whole effect is
 -- the assignments it performs, so `require` returns nothing useful and a second
 -- require would be a no-op against the cache. Dropping the cache entry first is
 -- what makes each spec observe a genuine fresh execution rather than whatever
 -- an earlier spec (or the test init) left behind.
 local function load_options()
-  package.loaded["config.options"] = nil
-  require("config.options")
+  package.loaded["config.core.options"] = nil
+  require("config.core.options")
 end
 
 -- minimal_init.lua turns swapfile/backup/writebackup/undofile off so a test run
--- cannot litter the real ~/.local/share/nvim. config.options turns undofile
+-- cannot litter the real ~/.local/share/nvim. config.core.options turns undofile
 -- back on, so every spec that loads it has to put that back or the rest of this
 -- file runs with undo-file writing enabled.
 local function restore_no_litter()
@@ -29,14 +29,14 @@ local function restore_no_litter()
   vim.opt.writebackup = false
 end
 
-describe("config.options", function()
+describe("config.core.options", function()
   before_each(function()
     load_options()
   end)
 
   after_each(function()
     restore_no_litter()
-    package.loaded["config.options"] = nil
+    package.loaded["config.core.options"] = nil
     H.cleanup()
   end)
 
@@ -293,7 +293,7 @@ describe("config.options", function()
   end)
 
   describe("tool discovery", function()
-    -- These two cover the one thing in config.options that is not a vim option:
+    -- These two cover the one thing in config.core.options that is not a vim option:
     -- the mason bin dir on PATH. It lives here rather than in mason.nvim's setup
     -- because mason is lazy-loaded, and conform decides a formatter is
     -- "available" with a bare vim.fn.executable() against the process PATH —

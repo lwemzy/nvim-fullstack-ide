@@ -1,5 +1,5 @@
 -- The treesitter setup in lua/plugins/treesitter.lua, plus the large-buffer
--- opt-out in lua/config/autocmds.lua (augroup treesitter_highlight).
+-- opt-out in lua/config/core/autocmds.lua (augroup treesitter_highlight).
 --
 -- Two things make this worth an integration spec rather than a structural one:
 --
@@ -17,8 +17,8 @@
 local H = require("helpers")
 local highlighter = require("vim.treesitter.highlighter")
 
--- Thresholds copied from lua/config/bigfile.lua (where they moved from
--- lua/config/autocmds.lua when the LSP tier was added). Duplicated deliberately
+-- Thresholds copied from lua/config/core/bigfile.lua (where they moved from
+-- lua/config/core/autocmds.lua when the LSP tier was added). Duplicated deliberately
 -- even though they are public now: a spec that read bigfile.MAX_LINES would pass
 -- for any value it was ever changed to, including 10 — which would take
 -- treesitter highlighting away from ordinary files and still be green here.
@@ -272,7 +272,7 @@ describe("treesitter highlighting on real buffers", function()
 
     -- Load-bearing: main-branch nvim-treesitter does not start highlighting,
     -- so this only happens because of the FileType autocmd in
-    -- lua/config/autocmds.lua. If that autocmd disappeared, every buffer would
+    -- lua/config/core/autocmds.lua. If that autocmd disappeared, every buffer would
     -- silently drop back to regex syntax and nobody would see an error.
     assert.is_true(highlighted(buf))
     assert.is_true(vim.b[buf].ts_highlight)
@@ -310,7 +310,7 @@ describe("treesitter highlighting on real buffers", function()
     -- lowering MAX_LINES to 10 would leave every case below green (a 10001-line
     -- file is still over 10) while taking highlighting away from ordinary source
     -- files — the regression the guard exists to avoid causing.
-    local bigfile = require("config.bigfile")
+    local bigfile = require("config.core.bigfile")
     assert.equals(TS_MAX_LINES, bigfile.MAX_LINES)
     assert.equals(TS_MAX_BYTES, bigfile.MAX_BYTES)
   end)

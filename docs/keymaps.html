@@ -103,7 +103,7 @@
   <div id="empty">No shortcuts match your search.</div>
 </main>
 
-<footer>Generated from <code>ftplugin/java.lua</code>, <code>lua/plugins/*.lua</code>, <code>lua/config/keymaps.lua</code> — regenerate after config changes.</footer>
+<footer>Generated from <code>ftplugin/java.lua</code>, <code>lua/plugins/*.lua</code>, <code>lua/config/core/keymaps.lua</code> — regenerate after config changes.</footer>
 
 <script>
 const MODE_LABEL = { n:"N", v:"V", i:"I", t:"T", x:"V" };
@@ -200,7 +200,7 @@ const DATA = [
   {k:["F5 picker: “Launch Chrome…”"], m:["n"], d:"TS/JS: debug a running `ng serve`/`npm start` in Chrome (localhost:4200)"},
 ]},
 
-{cat:"Run / Debug Project", note:"Keyboard half of the statusline toolbar (lua/config/runner.lua) — picks its target from the current buffer, so these work the same in Spring, plain-Java, Angular or Node projects.", items:[
+{cat:"Run / Debug Project", note:"Keyboard half of the statusline toolbar (lua/config/run/runner.lua) — picks its target from the current buffer, so these work the same in Spring, plain-Java, Angular or Node projects.", items:[
   {k:["leader+rr"], m:["n"], d:"Run project"},
   {k:["leader+rR"], m:["n"], d:"Restart project"},
   {k:["leader+rs"], m:["n"], d:"Stop project"},

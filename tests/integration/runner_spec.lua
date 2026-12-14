@@ -24,7 +24,7 @@ describe("runner", function()
   before_each(function()
     H.load_plugin("toggleterm.nvim", "lualine.nvim")
     H.disable_autosave()
-    runner = require("config.runner")
+    runner = require("config.run.runner")
     known = {}
     for _, b in ipairs(vim.api.nvim_list_bufs()) do known[b] = true end
   end)
@@ -141,7 +141,7 @@ describe("runner", function()
     local function java_home_after(tool, env_major)
       local dir = H.fixture("java-plain")
       local out = dir .. "/java_home.txt"
-      local jdk = require("config.jdk")
+      local jdk = require("config.java.jdk")
       H.stub(jdk, "env_major", function() return env_major end)
       H.stub(jdk, "server_jdk", function() return { path = "/opt/test-jdk", major = 25 } end)
       local kind = tool == "npm" and "node" or "spring"
@@ -181,7 +181,7 @@ describe("runner", function()
   end)
 
   describe("run_task", function()
-    -- The task picker (lua/config/tasks.lua) lists `bootRun` in every Gradle
+    -- The task picker (lua/config/run/tasks.lua) lists `bootRun` in every Gradle
     -- build, `spring-boot:run` in every Maven one, and whatever scripts the
     -- project's package.json declares — so what it offers includes the
     -- long-lived application itself, not just builds. run_task used never to

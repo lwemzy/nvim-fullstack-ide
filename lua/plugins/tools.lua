@@ -9,7 +9,7 @@ return {
       })
     end,
     -- <C-S-h> is VS Code's "Replace in Files", and it is a `keys` entry rather
-    -- than a line in lua/config/keymaps.lua so that it stays a lazy-load trigger
+    -- than a line in lua/config/core/keymaps.lua so that it stays a lazy-load trigger
     -- like <M-f>: a require() from keymaps.lua would work (lazy hooks require)
     -- but would not tell lazy that this plugin is wanted.
     keys = {
@@ -223,7 +223,7 @@ return {
       --
       -- Add Cursor Down/Up are Ctrl+Alt+arrow, which is what VS Code uses, and
       -- not Alt+arrow, which is VS Code's *move line* and is what
-      -- lua/config/keymaps.lua binds it to. That used to be a silent conflict in
+      -- lua/config/core/keymaps.lua binds it to. That used to be a silent conflict in
       -- this config's favour-of-nobody way: this plugin loads at VeryLazy, i.e.
       -- after keymaps.lua has run, so VM took Alt+Up/Down and the move-line keys
       -- next to <M-j>/<M-k> did nothing at all.

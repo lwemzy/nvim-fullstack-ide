@@ -7,6 +7,14 @@ same commit.
 
 ## 2026-12-13
 
+- **Group lua/config/ into core, lsp, java and run**
+  - 17 modules in one flat folder are now in four, by what they serve:
+    `core/` (options, keymaps, autocmds, autosave, bigfile, alternate),
+    `lsp/` (capabilities, file_ops, lsp_reap, format), `java/` (jdk, project,
+    java_source, spring_javaformat) and `run/` (runner, tasks, problems).
+    `require("config.jdk")` is now `require("config.java.jdk")`, and so on.
+  - Only paths changed. The full suite passes and startup is unchanged.
+
 - **Add structural text objects and Java save actions, move mason to its new org, and update every plugin**
   - `nvim-treesitter-textobjects` (loaded by its keys, nothing at startup)
     adds `af`/`if` (function), `ac`/`ic` (class) and `aa`/`ia` (parameter) in

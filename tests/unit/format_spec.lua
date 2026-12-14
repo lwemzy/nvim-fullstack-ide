@@ -1,4 +1,4 @@
--- config.format — the one switch conform's format_after_save and eslint's
+-- config.lsp.format — the one switch conform's format_after_save and eslint's
 -- fix-on-save both read.
 --
 -- The precedence rule is the whole module, and the part worth pinning is that
@@ -8,9 +8,9 @@
 
 local H = require("helpers")
 
-local format = require("config.format")
+local format = require("config.lsp.format")
 
-describe("config.format", function()
+describe("config.lsp.format", function()
   before_each(function() H.disable_autosave() end)
   after_each(function() H.cleanup() end)
 

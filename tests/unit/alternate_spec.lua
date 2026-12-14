@@ -1,4 +1,4 @@
--- lua/config/alternate.lua — the class <-> test / component <-> template jump.
+-- lua/config/core/alternate.lua — the class <-> test / component <-> template jump.
 --
 -- Unit tier: the module is a pure path transform plus one disk check, so the
 -- only thing it needs is real files, which H.tmpdir gives. Nothing here touches
@@ -12,8 +12,8 @@
 local H = require("helpers")
 
 local function alternate()
-  package.loaded["config.alternate"] = nil
-  return require("config.alternate")
+  package.loaded["config.core.alternate"] = nil
+  return require("config.core.alternate")
 end
 
 --- Create `rel` under `root`, with its own path as its contents.
@@ -26,7 +26,7 @@ local function touch(root, rel)
   return H.write(root .. "/" .. rel, { "// " .. rel })
 end
 
-describe("config.alternate", function()
+describe("config.core.alternate", function()
   local A, root
 
   before_each(function()
@@ -40,7 +40,7 @@ describe("config.alternate", function()
   end)
 
   after_each(function()
-    package.loaded["config.alternate"] = nil
+    package.loaded["config.core.alternate"] = nil
     H.cleanup()
   end)
 

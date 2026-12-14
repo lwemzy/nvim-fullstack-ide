@@ -62,7 +62,7 @@ local GATED = {
   { lhs = "gi", mode = "n", cap = "implementationProvider" },
   { lhs = "<leader>lt", mode = "n", cap = "typeDefinitionProvider" },
   -- <leader>lk, NOT normal-mode <C-k>: that is window-up, one of the
-  -- <C-h/j/k/l> set in lua/config/keymaps.lua, and a buffer-local mapping always
+  -- <C-h/j/k/l> set in lua/config/core/keymaps.lua, and a buffer-local mapping always
   -- beats a global one — so an LSP <C-k> here killed window-up in exactly the
   -- buffers it is used in while <C-h/j/l> kept working. Not <M-k> either, which
   -- is move-line-up in normal mode.
@@ -110,7 +110,7 @@ local INVOCABLE = {
 --- no buffer-local one exists. That fallback would quietly turn the
 --- absence-of-gated-mappings assertions into no-ops the moment any global
 --- mapping shares an lhs (nvim ships global gr*/K LSP defaults, and
---- config/keymaps.lua owns a pile of <leader> maps), so buffer-locality has to
+--- config/core/keymaps.lua owns a pile of <leader> maps), so buffer-locality has to
 --- be part of the predicate rather than assumed.
 local buf_map = H.buf_keymap
 
@@ -205,7 +205,7 @@ describe("lsp on_attach", function()
     assert.is_not_nil(buf_map("n", "<leader>lk", bufnr))
     assert.is_not_nil(buf_map("i", "<M-k>", bufnr))
     -- Normal <C-k> is window-up (<C-h/j/k/l>) and normal <M-k> is move-line-up,
-    -- both global in lua/config/keymaps.lua; insert <C-k> is cmp's
+    -- both global in lua/config/core/keymaps.lua; insert <C-k> is cmp's
     -- select_prev_item. A buffer-local mapping beats a global one, so each of
     -- these would be a silent loss of an existing key in every buffer with a
     -- signatureHelp-capable server — i.e. every file you actually edit.

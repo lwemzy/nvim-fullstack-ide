@@ -194,7 +194,7 @@ end
 ---
 --- Named as well as normal because that is what the guards look at: an unnamed
 --- buffer is judged on its line count alone (getfsize has nothing to stat), so a
---- plain H.scratch would silently exercise only half of config.bigfile. `tag`
+--- plain H.scratch would silently exercise only half of config.core.bigfile. `tag`
 --- separates the tmpdirs so two buffers in one spec cannot share a path.
 function H.lines_buffer(n, tag)
   local lines = {}
@@ -273,7 +273,7 @@ end
 --- maparg falls back to the global mapping when the buffer has none, which turns
 --- every "this mapping must NOT exist" assertion into a no-op the moment
 --- something global shares the lhs — and plenty does (nvim ships global gr*/K
---- LSP defaults, config/keymaps.lua owns most of <leader>). Any spec asserting
+--- LSP defaults, config/core/keymaps.lua owns most of <leader>). Any spec asserting
 --- the absence of a capability-gated mapping has to use this, not H.keymap.
 function H.buf_keymap(mode, lhs, bufnr)
   local d = H.keymap(mode, lhs, bufnr)

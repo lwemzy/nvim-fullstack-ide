@@ -1,4 +1,4 @@
--- lua/config/problems.lua — build output -> quickfix.
+-- lua/config/run/problems.lua — build output -> quickfix.
 --
 -- Everything here is checked against the error formats Neovim actually ships in
 -- $VIMRUNTIME/compiler, not against patterns written in the spec: the module's
@@ -16,8 +16,8 @@
 local H = require("helpers")
 
 local function problems()
-  package.loaded["config.problems"] = nil
-  return require("config.problems")
+  package.loaded["config.run.problems"] = nil
+  return require("config.run.problems")
 end
 
 --- The quickfix list's title, which is how M.publish marks a list as its own.
@@ -25,7 +25,7 @@ local function qf_title()
   return vim.fn.getqflist({ title = 0 }).title or ""
 end
 
-describe("config.problems", function()
+describe("config.run.problems", function()
   local P
 
   before_each(function()
@@ -34,7 +34,7 @@ describe("config.problems", function()
   end)
 
   after_each(function()
-    package.loaded["config.problems"] = nil
+    package.loaded["config.run.problems"] = nil
     vim.fn.setqflist({}, "f")
     H.cleanup()
   end)

@@ -39,13 +39,13 @@ local function has(report, kind, needle)
   return #matching(report, kind, needle) > 0
 end
 
---- Replace config.jdk wholesale. Stubbing the module's functions is not enough:
+--- Replace config.java.jdk wholesale. Stubbing the module's functions is not enough:
 --- it caches its scan in a module-local, so a real list() during a spec would
 --- report whatever JDKs the machine running the suite happens to have — and the
 --- interesting cases are the ones no developer machine is in.
 local function fake_jdk(list)
-  package.loaded["config.jdk"] = nil
-  local jdk = require("config.jdk")
+  package.loaded["config.java.jdk"] = nil
+  local jdk = require("config.java.jdk")
   -- Only list() is replaced. Every other function in that module reads its
   -- candidates through M.list() rather than through a captured local, so the real
   -- LTS preference and the real runtime naming are what this report is built
@@ -62,7 +62,7 @@ end
 
 describe("nvim-ide.health", function()
   after_each(function()
-    package.loaded["config.jdk"] = nil
+    package.loaded["config.java.jdk"] = nil
     package.loaded["nvim-ide.health"] = nil
     H.cleanup()
   end)
@@ -222,7 +222,7 @@ describe("nvim-ide.health", function()
     it("warns when jdtls attached without it, and says what breaks", function()
       -- jdtls advertises willRename only if the client asked for it first
       -- (InitHandler.isWorkspaceWillRenameFilesSupported), so this is exactly
-      -- what a stale lua/config/capabilities.lua looks like from here — and the
+      -- what a stale lua/config/lsp/capabilities.lua looks like from here — and the
       -- only other symptom is that a package move stops compiling.
       fake_clients({ { name = "jdtls", server_capabilities = {} } })
       local found = matching(check(), "warn", "jdtls attached without willRename")

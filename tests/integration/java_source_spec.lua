@@ -1,4 +1,4 @@
--- lua/config/java_source.lua — the accessors handler nvim-jdtls does not ship.
+-- lua/config/java/java_source.lua — the accessors handler nvim-jdtls does not ship.
 --
 -- Integration tier because the subject is a two-request conversation with a real
 -- vim.lsp.Client plus nvim-jdtls's own multi-select prompt, and the bug it exists
@@ -35,7 +35,7 @@ local function accessor_params(uri)
   }
 end
 
-describe("config.java_source accessors", function()
+describe("config.java.java_source accessors", function()
   local J, dir, path, buf, srv, picked
 
   --- A class with two private fields and no accessors — the state the generator
@@ -52,7 +52,7 @@ describe("config.java_source accessors", function()
     -- quiet_buffer, not H.edit: nothing here needs the FileType event, and with
     -- it the real ftplugin/java.lua started a real Eclipse JDT LS per case —
     -- measured 5 live jdtls JVMs (~2GB) from this file alone, in a spec whose
-    -- server is a fake. The filetype is set explicitly because config.java_source
+    -- server is a fake. The filetype is set explicitly because config.java.java_source
     -- reads vim.bo.filetype.
     return H.quiet_buffer(path, "java")
   end
@@ -110,8 +110,8 @@ describe("config.java_source accessors", function()
     H.load_plugin("nvim-jdtls")
     H.disable_autosave()
 
-    package.loaded["config.java_source"] = nil
-    J = require("config.java_source")
+    package.loaded["config.java.java_source"] = nil
+    J = require("config.java.java_source")
     -- The entry may already be there from a previous case or from the real
     -- ftplugin having run: rawset because core's __newindex rejects nil.
     rawset(vim.lsp.commands, ACCESSORS_COMMAND, nil)
@@ -125,7 +125,7 @@ describe("config.java_source accessors", function()
     if srv then srv.stop() end
     srv = nil
     rawset(vim.lsp.commands, ACCESSORS_COMMAND, nil)
-    package.loaded["config.java_source"] = nil
+    package.loaded["config.java.java_source"] = nil
     H.cleanup()
   end)
 

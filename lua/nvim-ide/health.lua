@@ -48,7 +48,7 @@ end
 local function jdks()
   health.start("Java (jdtls)")
 
-  local jdk = require("config.jdk")
+  local jdk = require("config.java.jdk")
   local list = jdk.list()
 
   if #list == 0 then
@@ -226,7 +226,7 @@ local function file_operations()
   -- on disk, so the only symptom is that the project stops compiling and nobody
   -- connects that to the move. jdtls only offers willRename if the CLIENT asked
   -- for it (InitHandler.isWorkspaceWillRenameFilesSupported), so a stale
-  -- capabilities table — or a jdtls started before lua/config/capabilities.lua
+  -- capabilities table — or a jdtls started before lua/config/lsp/capabilities.lua
   -- existed — fails exactly this way.
   local clients = vim.lsp.get_clients()
   if #clients == 0 then
@@ -245,7 +245,7 @@ local function file_operations()
       -- is the one that can be left behind by a capabilities change.
       health.warn("jdtls attached without willRename — renaming a .java file will not update references", {
         "the client did not advertise workspace.fileOperations.willRename",
-        "check lua/config/capabilities.lua is used by ftplugin/java.lua, then :JdtlsRestart",
+        "check lua/config/lsp/capabilities.lua is used by ftplugin/java.lua, then :JdtlsRestart",
       })
     end
   end

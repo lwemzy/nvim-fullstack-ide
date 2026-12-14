@@ -17,14 +17,14 @@ return {
     "RRethy/vim-illuminate",
     event = { "BufReadPost", "BufNewFile" },
     config = function()
-      local bigfile = require("config.bigfile")
+      local bigfile = require("config.core.bigfile")
       require("illuminate").configure({
         providers = { "lsp", "treesitter", "regex" },
         delay = 200,
         filetypes_denylist = { "NvimTree", "toggleterm", "TelescopePrompt" },
         -- Illuminate re-resolves the symbol under the cursor on every CursorMoved,
         -- and its regex provider scans the whole buffer to do it. Its own cutoff
-        -- is used rather than the switch-off in config.bigfile because this one
+        -- is used rather than the switch-off in config.core.bigfile because this one
         -- needs no per-buffer call: above the cutoff illuminate disables itself.
         --
         -- On its own, deliberately, with no large_file_overrides beside it:
@@ -39,7 +39,7 @@ return {
         -- where it had had none.
         --
         -- Byte-big files (a minified bundle: few lines, megabytes of them) are not
-        -- covered by this, since illuminate only compares line('$') — config.bigfile
+        -- covered by this, since illuminate only compares line('$') — config.core.bigfile
         -- stops those per buffer.
         large_file_cutoff = bigfile.MAX_LINES,
       })
@@ -67,7 +67,7 @@ return {
   -- Commenting
   {
     "numToStr/Comment.nvim",
-    -- lua/config/keymaps.lua binds Ctrl+/ (and the <C-_> spelling terminals
+    -- lua/config/core/keymaps.lua binds Ctrl+/ (and the <C-_> spelling terminals
     -- actually send) to functions that `require("Comment.api")` when pressed, and
     -- lazy's module loader loads the plugin — running `config` first — on that
     -- require. Those two need no keys entry here.
@@ -166,7 +166,7 @@ return {
     -- diff like a text buffer that happens to be in diff mode — linted,
     -- whitespace-marked, with unchanged text as bright as changed text — rather
     -- than like something built to be read. The gap filler and the line
-    -- matching are deliberately NOT here but in lua/config/options.lua, since
+    -- matching are deliberately NOT here but in lua/config/core/options.lua, since
     -- gitsigns' diffthis and :diffsplit need them too.
     opts = {
       -- Dims unchanged text and strengthens the changed-text highlight, so a
@@ -204,7 +204,7 @@ return {
         },
       },
       hooks = {
-        -- `list` is on globally (lua/config/options.lua) and paints » and ·
+        -- `list` is on globally (lua/config/core/options.lua) and paints » and ·
         -- through the whole diff. Whitespace marks earn their place in a
         -- buffer being edited; these are not editable.
         diff_buf_read = function()
@@ -306,7 +306,7 @@ return {
     -- matter, and it still lands in time: `format_after_save` below registers a
     -- BufWritePost autocmd from inside setup(), so loading on the *pre* half of
     -- the very first write gets that autocmd installed before the *post* half
-    -- fires. Alt+L goes through require("conform") in lua/config/keymaps.lua,
+    -- fires. Alt+L goes through require("conform") in lua/config/core/keymaps.lua,
     -- which is a load trigger of its own.
     event = "BufWritePre",
     cmd = "ConformInfo",
@@ -327,8 +327,8 @@ return {
       -- Bounded: an unbounded upward search walks to /, so a single ~/.prettierrc
       -- (or a "prettier" key in ~/package.json) would silently mark every JS/TS
       -- project on the machine as having its own opinion and disable the house
-      -- fallback everywhere. See lua/config/project.lua for the ceiling.
-      local project = require("config.project")
+      -- fallback everywhere. See lua/config/java/project.lua for the ceiling.
+      local project = require("config.java.project")
       -- package.json is also the fallback root marker: with no .git/.hg/.svn it is
       -- the only thing that says where a JS project begins, and without it the
       -- search has no bound at all for a project outside $HOME.
@@ -434,14 +434,14 @@ return {
         -- formatting path for Java — ftplugin/java.lua's own BufWritePre copy
         -- was removed, since the two together cost three formatting round trips
         -- per write.
-        -- On by default, and switchable with <leader>uf (lua/config/keymaps.lua).
+        -- On by default, and switchable with <leader>uf (lua/config/core/keymaps.lua).
         -- Returning nil is conform's own documented way to skip a save:
         -- `format_args, callback = format_args(args.buf)` followed by
         -- `if format_args then` (conform/init.lua), so the BufWritePost autocmd
         -- stays registered either way and a write with formatting off costs one
         -- table lookup.
         format_after_save = function(bufnr)
-          if not require("config.format").enabled(bufnr) then return nil end
+          if not require("config.lsp.format").enabled(bufnr) then return nil end
           return {
             timeout_ms  = 5000,
             -- "never" for a spring-javaformat project: "fallback" means "LSP
@@ -457,7 +457,7 @@ return {
           }
         end,
         -- No per-formatter `env = { PATH = mason/bin .. vim.env.PATH }` here any
-        -- more: lua/config/options.lua prepends that directory to the process
+        -- more: lua/config/core/options.lua prepends that directory to the process
         -- PATH at startup, which both of these inherit. The per-formatter copies
         -- were not just redundant, they were the wrong lever — conform decides a
         -- formatter is available with vim.fn.executable() against the *process*
@@ -539,9 +539,9 @@ return {
           end)(),
 
           -- Real spring-javaformat on the buffer itself, stdin to stdout —
-          -- see lua/config/spring_javaformat.lua for why not `./gradlew
+          -- see lua/config/java/spring_javaformat.lua for why not `./gradlew
           -- format`, and java_formatters above for why not jdtls.
-          spring_javaformat = require("config.spring_javaformat").formatter(),
+          spring_javaformat = require("config.java.spring_javaformat").formatter(),
         },
       })
     end,
@@ -550,7 +550,7 @@ return {
   -- Better diagnostics list
   {
     "folke/trouble.nvim",
-    -- Alt+X in lua/config/keymaps.lua types :Trouble diagnostics toggle, so the
+    -- Alt+X in lua/config/core/keymaps.lua types :Trouble diagnostics toggle, so the
     -- command is the whole entry point.
     cmd = "Trouble",
     dependencies = { "nvim-tree/nvim-web-devicons" },
@@ -609,7 +609,7 @@ return {
   {
     "karb94/neoscroll.nvim",
     -- VeryLazy keeps the existing precedence intact: neoscroll's own <C-u>/<C-d>
-    -- mappings replace the plain `<C-d>zz` pair from lua/config/keymaps.lua, and
+    -- mappings replace the plain `<C-d>zz` pair from lua/config/core/keymaps.lua, and
     -- they did that before too by virtue of loading after it. Earlier than
     -- VeryLazy would not change the outcome; later would leave a window where
     -- scrolling is not animated.
