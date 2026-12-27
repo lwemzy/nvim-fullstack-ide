@@ -45,6 +45,7 @@ local EXPECTED = {
   gradle_refresh         = { BufWritePost = 5 },
   auto_reload            = { FocusGained = 1, BufEnter = 1, CursorHold = 1, TermLeave = 1 },
   auto_create_dir        = { BufWritePre = 1 },
+  file_shown             = { BufReadPost = 1, BufNewFile = 1 },
 }
 
 --- A listed, normal (buftype "") buffer, named or not.
@@ -766,6 +767,53 @@ describe("config.core.autocmds", function()
         assert.is_true(ran(cmds, "checktime"))
       end)
     end
+  end)
+
+  describe("file_shown", function()
+    before_each(function()
+      load_autocmds()
+      H.disable_autosave()
+    end)
+
+    --- Count User FileShown firings: how many had fired when `fn` returned,
+    --- and how many once the event loop had drained after it.
+    local function fired_during(fn)
+      -- Earlier specs in this process read files without ever yielding, so
+      -- their own scheduled FileShown is still queued: let it go first.
+      vim.wait(50)
+      local n = 0
+      local id = vim.api.nvim_create_autocmd("User", {
+        pattern = "FileShown",
+        callback = function() n = n + 1 end,
+      })
+      fn()
+      local inside = n
+      vim.wait(50)
+      vim.api.nvim_del_autocmd(id)
+      return inside, n
+    end
+
+    it("fires after the first file is read, not inside the read", function()
+      -- Inside the read is exactly where the decorating plugins used to load:
+      -- in front of the first paint. One tick later is the whole point.
+      local path = H.write(H.tmpdir("shown") .. "/a.txt", { "x" })
+      local inside, after = fired_during(function()
+        vim.cmd("edit " .. vim.fn.fnameescape(path))
+      end)
+      assert.equals(0, inside)
+      assert.equals(1, after)
+    end)
+
+    it("fires once a session, not on every file", function()
+      local dir = H.tmpdir("shown-once")
+      local a = H.write(dir .. "/a.txt", { "a" })
+      local b = H.write(dir .. "/b.txt", { "b" })
+      local _, after = fired_during(function()
+        vim.cmd("edit " .. vim.fn.fnameescape(a))
+        vim.cmd("edit " .. vim.fn.fnameescape(b))
+      end)
+      assert.equals(1, after)
+    end)
   end)
 
   describe("auto_create_dir", function()

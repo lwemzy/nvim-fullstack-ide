@@ -5,6 +5,27 @@ full git history on 2026-10-09, then maintained going forward — see
 CLAUDE.md: every commit that changes behavior gets an entry here in the
 same commit.
 
+## 2026-12-26
+
+- **Stop loading the debugger at startup, and load the decorating plugins after the first file is drawn**
+  - nvim-dap (with dap-ui, nio, virtual text and mason-nvim-dap) no longer
+    loads on VeryLazy; it loads on its keys or the first `require("dap")`.
+    The freeze just after launch went from a median ~244ms to ~177ms.
+  - The debug adapters (java-debug-adapter, java-test, js-debug-adapter) are
+    installed by mason-tool-installer now, in the background at startup, which
+    is what loading dap early used to buy.
+  - `ftplugin/java.lua` registers the java adapter when nvim-dap loads instead
+    of loading it: `jdtls.setup_dap` requires dap, so it would have moved the
+    cost onto the first Java file. nvim-dap's config fires a synchronous
+    `User NvimDapLoaded`; lazy's own `LazyLoad` is scheduled, so the F5 that
+    loaded dap would have found no java adapter.
+  - New `User FileShown` event, fired a tick after the first file is read.
+    nvim-colorizer, barbecue, indent-blankline, vim-illuminate and
+    treesitter-context load on it instead of BufRead, so they no longer delay
+    the first paint: first-open median ~430ms to ~366ms.
+  - nvim-colorizer attaches to the already-open buffers when it loads late.
+    Without this, the first file of the session got no colour swatches.
+
 ## 2026-12-13
 
 - **Group lua/config/ into core, lsp, java and run**

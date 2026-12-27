@@ -115,7 +115,9 @@ return {
   -- Sticky enclosing function/class signature at the top of the window
   {
     "nvim-treesitter/nvim-treesitter-context",
-    event = { "BufReadPost", "BufNewFile" },
+    -- Only draws once the window scrolls past a scope's first line, so loading
+    -- after the first file is shown (User FileShown) loses nothing.
+    event = { "User FileShown", "BufNewFile" },
     opts = { max_lines = 3 },
   },
 

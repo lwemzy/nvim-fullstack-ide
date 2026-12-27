@@ -15,7 +15,10 @@ return {
   -- Highlight other references to the symbol under the cursor
   {
     "RRethy/vim-illuminate",
-    event = { "BufReadPost", "BufNewFile" },
+    -- After the first file is drawn (User FileShown, lua/config/core/autocmds.lua).
+    -- It works from CursorHold/CursorMoved on whatever buffer is current, so a
+    -- late load only means the first highlight waits for the first cursor rest.
+    event = { "User FileShown", "BufNewFile" },
     config = function()
       local bigfile = require("config.core.bigfile")
       require("illuminate").configure({

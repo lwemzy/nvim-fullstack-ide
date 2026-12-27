@@ -258,8 +258,10 @@ return {
     "lukas-reineke/indent-blankline.nvim",
     main = "ibl",
     -- Indent guides are per-buffer decoration, so there is nothing to draw
-    -- before a file is open.
-    event = { "BufReadPost", "BufNewFile" },
+    -- before a file is open, and nothing lost by drawing them a tick after it is
+    -- (User FileShown, lua/config/core/autocmds.lua): setup() refreshes every
+    -- window, the first file's included.
+    event = { "User FileShown", "BufNewFile" },
     config = function()
       require("ibl").setup({
         indent = { char = "│" },
@@ -296,7 +298,8 @@ return {
   -- Inline hex/rgb/hsl color swatches
   {
     "catgoose/nvim-colorizer.lua",
-    event = { "BufReadPre", "BufNewFile" },
+    -- After the first file is drawn (User FileShown, lua/config/core/autocmds.lua).
+    event = { "User FileShown", "BufNewFile" },
     opts = {
       filetypes = { "css", "scss", "html", "typescript", "typescriptreact", "javascript", "lua" },
       user_default_options = {
@@ -308,6 +311,18 @@ return {
         tailwind = true,
       },
     },
+    config = function(_, opts)
+      local colorizer = require("colorizer")
+      colorizer.setup(opts)
+      -- setup() attaches on FileType only, and the first file's FileType has
+      -- already fired by the time FileShown loads this: measured, that file got
+      -- no swatches at all. Attach what is already open by hand.
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(buf) and vim.tbl_contains(opts.filetypes, vim.bo[buf].filetype) then
+          colorizer.attach_to_buffer(buf)
+        end
+      end
+    end,
   },
 
   -- LSP progress/status messages (e.g. "jdtls: Building workspace 63%")

@@ -568,6 +568,43 @@ describe("ftplugin/java.lua", function()
     end)
   end)
 
+  describe("debugger wiring", function()
+    it("waits for nvim-dap to load instead of loading it", function()
+      if package.loaded["dap"] then
+        return H.skip("nvim-dap is already loaded in this process")
+      end
+      local setup = H.spy(jdtls, "setup_dap")
+      open_java(java_project("dap-defer"))
+      -- setup_dap's first line is require("dap"): calling it here would load
+      -- the whole debugger stack on every first Java file (~150ms).
+      assert.is_nil(package.loaded["dap"], "opening a Java file loaded nvim-dap")
+      assert.equals(0, setup.count)
+
+      -- What nvim-dap's config fires, synchronously, inside the first
+      -- require("dap"). Fired by hand: really loading nvim-dap here would run
+      -- mason-nvim-dap's automatic_installation, which downloads adapters.
+      vim.api.nvim_exec_autocmds("User", { pattern = "NvimDapLoaded" })
+      assert.equals(1, setup.count)
+      assert.equals("internalConsole", setup[1][1].config_overrides.console)
+
+      -- Once only.
+      vim.api.nvim_exec_autocmds("User", { pattern = "NvimDapLoaded" })
+      assert.equals(1, setup.count)
+    end)
+
+    it("leaves one pending hook however many Java buffers open first", function()
+      if package.loaded["dap"] then
+        return H.skip("nvim-dap is already loaded in this process")
+      end
+      local dir = java_project("dap-many")
+      H.write(dir .. "/src/main/java/com/example/Two.java", { "package com.example;", "class Two {}" })
+      open_java(dir)
+      open_java(dir, "Two")
+      local hooks = H.autocmds({ group = "jdtls_setup_dap", event = "User" })
+      assert.equals(1, #hooks)
+    end)
+  end)
+
   describe("on_attach", function()
     local bufnr, client
 

@@ -704,7 +704,30 @@ end
 -- own layout reorganization on session start, orphaning a buffer per run.
 -- Trade-off: internalConsole doesn't support interactive stdin (Scanner);
 -- switch back to "integratedTerminal" here if a program needs to read input.
-pcall(jdtls.setup_dap, { hotcodereplace = "auto", config_overrides = { console = "internalConsole" } })
+--
+-- Registered when nvim-dap loads, not here. setup_dap's first line is
+-- require("dap"), which would load the whole debugger stack (dap-ui, nio,
+-- virtual text, mason-nvim-dap: measured ~150ms) on the first Java file of every
+-- session, debugged or not. Every path into debugging (the F-keys, <leader>d*,
+-- :Run's debug mode, neotest) goes through require("dap"), and nvim-dap's
+-- config ends by firing User NvimDapLoaded synchronously (lua/plugins/debug.lua),
+-- so the java adapter is in place before that require returns.
+local function setup_dap()
+  pcall(jdtls.setup_dap, { hotcodereplace = "auto", config_overrides = { console = "internalConsole" } })
+end
+if package.loaded["dap"] then
+  setup_dap()
+else
+  vim.api.nvim_create_autocmd("User", {
+    -- One pending hook however many Java buffers are opened first.
+    group = vim.api.nvim_create_augroup("jdtls_setup_dap", { clear = true }),
+    pattern = "NvimDapLoaded",
+    callback = function()
+      setup_dap()
+      return true -- delete the autocmd: setup_dap only needs to run once
+    end,
+  })
+end
 jdtls.start_or_attach(config)
 
 -- Clean workspace and restart jdtls (use when Lombok/deps go stale)

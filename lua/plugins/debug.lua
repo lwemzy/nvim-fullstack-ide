@@ -2,7 +2,12 @@ return {
   -- Core DAP
   {
     "mfussenegger/nvim-dap",
-    event = "VeryLazy",
+    -- No `event`: loaded by the keys below or by the first require("dap") from
+    -- anywhere (ftplugin/java.lua, config.run.runner, neotest). It used to load
+    -- on VeryLazy so mason-nvim-dap would install the adapters at startup, which
+    -- cost a ~150ms freeze just after launch in every session. The adapters are
+    -- installed by mason-tool-installer now (lua/plugins/lsp.lua), in the
+    -- background, the same as the formatters.
     dependencies = {
       -- UI
       { "rcarriga/nvim-dap-ui", dependencies = { "nvim-neotest/nvim-nio" } },
@@ -115,6 +120,12 @@ return {
       vim.fn.sign_define("DapBreakpoint",          { text = "●", texthl = "DiagnosticError" })
       vim.fn.sign_define("DapBreakpointCondition", { text = "◆", texthl = "DiagnosticWarn" })
       vim.fn.sign_define("DapStopped",             { text = "▶", texthl = "DiagnosticOk", linehl = "CursorLine" })
+
+      -- Synchronous, so anything that registers adapters on load (the java
+      -- adapter in ftplugin/java.lua) is in place before the require("dap") that
+      -- loaded this returns, and the F5 that triggered it finds them. lazy's own
+      -- User LazyLoad would be too late: it is vim.schedule'd (lazy/core/loader.lua).
+      vim.api.nvim_exec_autocmds("User", { pattern = "NvimDapLoaded", modeline = false })
     end,
     keys = {
       { "<F5>",  function() require("dap").continue() end,          desc = "Debug: Continue" },

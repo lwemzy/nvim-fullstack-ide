@@ -370,3 +370,23 @@ autocmd("BufWritePre", {
     vim.fn.mkdir(vim.fn.fnamemodify(file, ":p:h"), "p")
   end,
 })
+
+-- User FileShown: the first file of the session is on screen.
+--
+-- Fired once, a tick after the first BufReadPost/BufNewFile, so the plugins that
+-- only decorate a buffer (colour swatches, indent guides, reference highlights,
+-- the sticky context header, breadcrumbs) load after the text is drawn instead
+-- of in front of it. Loaded together on BufRead they were a measured ~70-120ms
+-- of the first-file freeze; each alone was inside the noise. Every file after
+-- the first finds them loaded already, so this is a once-per-session event.
+-- Plugins on it must attach to a buffer that is already open: each one's spec
+-- says how it does.
+autocmd({ "BufReadPost", "BufNewFile" }, {
+  group = augroup("file_shown", { clear = true }),
+  once = true,
+  callback = function()
+    vim.schedule(function()
+      vim.api.nvim_exec_autocmds("User", { pattern = "FileShown", modeline = false })
+    end)
+  end,
+})

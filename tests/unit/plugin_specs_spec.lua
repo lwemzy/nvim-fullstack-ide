@@ -466,4 +466,58 @@ describe("lua/plugins specs", function()
       assert.same({}, stale, "lazy-lock.json pins plugins no spec declares")
     end)
   end)
+
+  describe("startup budget", function()
+    local function spec_of(repo)
+      for _, p in ipairs(S.toplevel()) do
+        if p.repo == repo then return p.spec, p.file end
+      end
+      error(repo .. " is not declared")
+    end
+
+    it("does not load the debugger until something debugs", function()
+      -- On VeryLazy it was a measured ~150ms freeze just after every launch
+      -- (dap-ui, nio, virtual text and mason-nvim-dap load with it).
+      local spec = spec_of("mfussenegger/nvim-dap")
+      assert.is_nil(spec.event, "nvim-dap must load on its keys or require, not an event")
+      assert.is_not_false(spec.lazy)
+      assert.is_table(spec.keys)
+    end)
+
+    it("loads the decorating plugins after the first file is drawn", function()
+      -- On BufRead* they loaded in front of the first paint: together a
+      -- measured ~70-120ms of the first-file freeze. User FileShown is fired a
+      -- tick after the first read (lua/config/core/autocmds.lua).
+      for _, repo in ipairs({
+        "catgoose/nvim-colorizer.lua",
+        "utilyre/barbecue.nvim",
+        "lukas-reineke/indent-blankline.nvim",
+        "RRethy/vim-illuminate",
+        "nvim-treesitter/nvim-treesitter-context",
+      }) do
+        local spec = spec_of(repo)
+        local events = type(spec.event) == "table" and spec.event or { spec.event }
+        assert.is_true(vim.tbl_contains(events, "User FileShown"), repo .. " is not on User FileShown")
+        for _, e in ipairs(events) do
+          assert.is_nil(e:match("^BufRead"), repo .. " still loads on " .. e)
+        end
+      end
+    end)
+
+    it("still installs the debug adapters in the background at startup", function()
+      -- What the VeryLazy load used to buy. ftplugin/java.lua reads the
+      -- java-debug-adapter and java-test jars when jdtls starts, so waiting for
+      -- the first debug keypress would start jdtls without them on a new machine.
+      local _, file = spec_of("WhoIsSethDaniel/mason-tool-installer.nvim")
+      local text = read_text(file)
+      -- The installer's own list: lsp.lua has mason-lspconfig's before it.
+      local setup_at = text:find('require("mason-tool-installer").setup', 1, true)
+      assert.is_truthy(setup_at, "mason-tool-installer is not set up in " .. file)
+      local list = text:sub(setup_at):match("ensure_installed%s*=%s*(%b{})")
+      assert.is_truthy(list, "no ensure_installed list in " .. file)
+      for _, pkg in ipairs({ "java-debug-adapter", "java-test", "js-debug-adapter" }) do
+        assert.is_truthy(list:find('"' .. pkg .. '"', 1, true), pkg .. " is not in mason-tool-installer's list")
+      end
+    end)
+  end)
 end)

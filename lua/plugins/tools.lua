@@ -73,11 +73,13 @@ return {
   -- ── Breadcrumbs (Class > method > line in winbar) ────────────────────────
   {
     "utilyre/barbecue.nvim",
-    -- BufReadPre: barbecue is what attaches nvim-navic to each LSP client, so it
-    -- has to exist before the first LspAttach or the winbar stays empty for that
-    -- buffer. BufReadPre runs ahead of filetype detection, hence ahead of the
-    -- server starting.
-    event = { "BufReadPre", "BufNewFile" },
+    -- barbecue is what attaches nvim-navic to each LSP client, so it has to
+    -- exist before the first LspAttach or the winbar stays empty for that
+    -- buffer. User FileShown (lua/config/core/autocmds.lua) is one tick after
+    -- the first BufReadPost; LspAttach waits for the server's `initialize`
+    -- reply, which no server here answers inside a tick (jdtls takes seconds),
+    -- so it still lands first, and the breadcrumbs no longer delay the text.
+    event = { "User FileShown", "BufNewFile" },
     dependencies = {
       "SmiteshP/nvim-navic",
       "nvim-tree/nvim-web-devicons",

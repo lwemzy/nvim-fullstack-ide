@@ -90,7 +90,14 @@ return {
         -- plugins/editor.lua); prettierd and plain prettier still format
         -- JSON/CSS/YAML/HTML/Markdown and any project that ships a prettier
         -- config of its own, so all three are needed, not two.
-        ensure_installed = { "oxfmt", "prettierd", "prettier", "vscode-spring-boot-tools" },
+        -- The three debug adapters are here, not only in mason-nvim-dap, because
+        -- nvim-dap no longer loads at startup (lua/plugins/debug.lua), and
+        -- ftplugin/java.lua reads java-debug-adapter's and java-test's jars when
+        -- jdtls starts — long before anything is debugged.
+        ensure_installed = {
+          "oxfmt", "prettierd", "prettier", "vscode-spring-boot-tools",
+          "java-debug-adapter", "java-test", "js-debug-adapter",
+        },
         run_on_start = true,
       })
       -- Called by hand because VeryLazy is after VimEnter. run_on_start is invoked
